@@ -1,0 +1,19 @@
+export class BaseConfig {
+    static ENVIRONMENT = 'dev';
+    static APP_NAME = 'coducation';
+    static SERVER_PORT = 8091;
+    static LOAD_BALANCED_REQUEST = false;
+    static DATABASE_MAINTENANCE_MODE: boolean = false;
+    static SERVERLESS = false;
+
+    static APP_API_SECRET = '';
+
+    static MONGO_CONNECTIONS = {
+        APP: { ip: '127.0.0.1:27017', db: 'coducation', user: '', password: '' },
+        AUDIT: { ip: '127.0.0.1:27017', db: 'coducation', user: '', password: '' },
+        LOG: { ip: '127.0.0.1:27017', db: 'coducation', user: '', password: '' },
+    };
+
+    /** Websites allowed to call the API from a browser (CORS). Empty = any. */
+    static ALLOWED_ORIGINS: string[] = [];
+}

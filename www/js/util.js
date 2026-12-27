@@ -1,0 +1,72 @@
+// Small helpers used everywhere.
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Builds an element. Text is always added as text, never as HTML. */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v; // only for our own SVG
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.style.cssText = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(3).filter(x => x != null && x !== false));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  el.append(...kids.filter(Boolean));
+  return el;
+}
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const sample = (list, n) => shuffle(list).slice(0, n);
+const one = list => list[Math.floor(Math.random() * list.length)];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const plural = (n, word, many) => `${n.toLocaleString('en-US')} ${n === 1 ? word : many || word + 's'}`;
+/** A short, stable id for a piece of text (names a hand-written question in saves). */
+function hash(text) {
+  let x = 5381;
+  for (let i = 0; i < text.length; i++) x = ((x * 33) ^ text.charCodeAt(i)) >>> 0;
+  return x.toString(36);
+}
+/** Loads a big library the first time it's needed (js/lib/NAME.js). */
+const libs = {};
+function loadLib(name) {
+  return libs[name] = libs[name] || new Promise((ok, no) => { const el = h('script', { src: `js/lib/${name}.js` }); el.onload = ok; el.onerror = () => { delete libs[name]; el.remove(); no(new Error('no ' + name)); }; document.head.append(el); });
+}
+function toast(msg, emoji) {
+  const t = h('div', { class: 'toast' }, emoji && h('span', { class: 'toast-e' }, emoji), msg);
+  document.getElementById('toasts').append(t);
+  setTimeout(() => t.classList.add('out'), 3200);
+  setTimeout(() => t.remove(), 3700);
+}
+/** A pop-up. Resolves with the value of the button pressed (null if closed). */
+function dialog(title, body, buttons = [{ label: 'OK', value: true }]) {
+  return new Promise(resolve => {
+    const d = h('dialog', { class: 'pop', 'aria-label': title || 'Details' },
+      title && h('h2', {}, title), body,
+      h('div', { class: 'pop-btns' }, buttons.map(b => h('button', { class: 'btn ' + (b.kind || ''), onclick: () => { d.returnValue = ''; done(b.value); } }, b.label))));
+    const done = v => { resolve(v); d.close(); d.remove(); };
+    d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
+    d.addEventListener('click', e => { if (e.target === d) done(null); });
+    document.body.append(d);
+    d.showModal();
+  });
+}
+/** Bitsy, the little computer who guides you. mood: happy | wow | oops */
+function bitsy(mood = 'happy', cls = '') {
+  const mouth = { happy: '<path d="M43 57q9 9 18 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>', wow: '<path d="M43 55h18q-1 12-9 12t-9-12z" fill="#fff"/>', oops: '<circle cx="52" cy="61" r="4.500" fill="none" stroke="#fff" stroke-width="3.500"/>' }[mood];
+  return h('span', { class: 'globby ' + cls, 'aria-hidden': 'true', html: `<svg viewBox="0 0 104 104">
+    <path d="M52 16V8" stroke="#0b57d0" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="7" r="5.500" fill="#8ec5ff" stroke="#0b57d0" stroke-width="3"/>
+    <rect x="6" y="15" width="92" height="68" rx="25" fill="#fff" stroke="#0b57d0" stroke-width="5"/><rect x="16" y="25" width="72" height="48" rx="17" fill="#2f86f6"/><ellipse cx="30" cy="32" rx="8" ry="3.500" fill="#fff" opacity=".55" transform="rotate(-16 30 32)"/>
+    <g class="eyes"><rect x="32" y="37" width="9" height="14" rx="4.500" fill="#fff"/><rect x="63" y="37" width="9" height="14" rx="4.500" fill="#fff"/></g>${mouth}
+    <path d="M36 85h32l5 12H31z" fill="#8ec5ff" stroke="#0b57d0" stroke-width="4" stroke-linejoin="round"/></svg>` });
+}

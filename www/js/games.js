@@ -1,0 +1,113 @@
+// The minigames. Each play(ctx) gets { body, status(text), cleanup(fn), end({ score, f, text }) }.
+// f is 0..1, how well it went; it decides the XP. Questions come from units the player has opened.
+const seenUnits = () => { const l = [...UNITS.keys()].filter(unitOpen); return l.length ? l : [0]; }, seenLessons = () => seenUnits().flatMap(u => UNITS[u].lessons);
+/** Languages with typed code that they've started. Bug Hunt needs one. */
+const typedCourses = () => COURSES.filter(c => c.bugs.length && Store.place(c.id));
+const gameOpen = id => id !== 'bugs' || typedCourses().length > 0;
+const hearts = n => '💙'.repeat(n) + '🤍'.repeat(3 - n);
+/** Turns robot tiles into moves. Returns null if the Repeats aren't closed properly. */
+function robotMoves(tiles) {
+  let i = 0;
+  const block = deep => { const out = []; while (i < tiles.length) { const t = tiles[i++]; if (t === '}') return deep ? out : null; if (/\d/.test(t)) { const inner = block(true); if (!inner) return null; for (let n = 0; n < t; n++) out.push(...inner); } else out.push([t, i - 1]); if (out.length > 500) return null; } return deep ? null : out; };
+  return block(false);
+}
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+/** Walks the robot. Returns every step, and whether it reached the goal. */
+function robotWalk(level, tiles) {
+  const g = level.map.map(r => [...r]); let y = g.findIndex(r => r.includes('S')), x = g[y].indexOf('S'), d = level.face;
+  const moves = robotMoves(tiles); if (!moves) return { steps: [], error: 'Every Repeat needs a } to close it.' };
+  const steps = [];
+  for (const [m, tile] of moves) {
+    if (m === 'F') { const nx = x + DIRS[d % 4][0], ny = y + DIRS[d % 4][1]; if (!g[ny] || !g[ny][nx] || g[ny][nx] === '#') { steps.push({ x, y, d, tile, bump: true }); return { steps, error: 'Bump! The robot hit something.' }; } x = nx; y = ny; } else d += m === 'L' ? 3 : 1;
+    steps.push({ x, y, d, tile, turn: m === 'L' ? -1 : m === 'R' ? 1 : 0 });
+    if (g[y][x] === 'G') return { steps, won: true };
+  }
+  return { steps, error: 'So close! The robot stopped before the flag.' };
+}
+function robotCode(tiles, py) {
+  if (py) { let d = 0, v = 0; const out = []; tiles.forEach((t, i) => { if (t === '}') { d = Math.max(0, d - 1); return; } out.push('    '.repeat(d) + (t === 'F' ? 'forward()' : t === 'L' ? 'turn_left()' : t === 'R' ? 'turn_right()' : `for ${'ijkm'[v++ % 4]} in range(${t}):`)); if (/\d/.test(t)) { d++; if (tiles[i + 1] === undefined || tiles[i + 1] === '}') out.push('    '.repeat(d) + 'pass'); } }); return out.join('\n'); }
+  let pad = 0; return tiles.map(t => { if (t === '}') pad = Math.max(0, pad - 1); const s = '  '.repeat(pad) + (t === '}' ? '}' : t === 'F' ? 'forward();' : t === 'L' ? 'turnLeft();' : t === 'R' ? 'turnRight();' : `for (let i = 0; i < ${t}; i++) {`); if (/\d/.test(t)) pad++; return s; }).join('\n'); }
+
+const GAMES = {
+  robot: {
+    name: 'Robot Path', e: '🤖', how: 'Give the robot instructions to reach the flag. Watch them turn into real code!',
+    play(ctx) {
+      const start = Store.best('robot') >= ROBOT_LEVELS.length ? 0 : Store.best('robot'); let n = start, tiles = [], busy = false, timer = 0, tries = 0;
+      const names = { F: ['⬆️', 'Forward'], L: ['↩️', 'Left'], R: ['↪️', 'Right'], 2: ['🔁', 'Repeat 2'], 3: ['🔁', 'Repeat 3'], 4: ['🔁', 'Repeat 4'], '}': ['}', 'End repeat'] };
+      const head = h('p', { class: 'hint', 'aria-live': 'polite' }), grid = h('div', { class: 'bot-grid' }), list = h('div', { class: 'bot-prog' }), code = h('div', { class: 'bot-code' });
+      const go = h('button', { class: 'btn', onclick: run }, '▶ Go!'), undo = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles.pop(); place(); draw(); } }, 'Undo'), wipe = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles = []; place(); draw(); } }, 'Clear');
+      const palette = h('div', { class: 'chips' }), robot = h('span', { class: 'bot' }, bitsy('happy'), h('i', {}, '▲'));
+      ctx.body.append(head, h('div', { class: 'bot-play' }, grid, h('div', { class: 'bot-side' }, palette, list, h('div', { class: 'row wrap' }, go, undo, wipe), code)), h('button', { class: 'btn small ghost bot-done', onclick: finish }, 'I’m done for now'));
+      ctx.cleanup(() => clearTimeout(timer));
+      const lvl = () => ROBOT_LEVELS[n];
+      function put(s) { const w = lvl().map[0].length, hh = lvl().map.length; robot.style.cssText = `width:${100 / w}%;height:${100 / hh}%;left:${s.x * 100 / w}%;top:${s.y * 100 / hh}%`; robot.lastChild.style.transform = `rotate(${s.d * 90}deg)`; }
+      function place() { const m = lvl().map, y = m.findIndex(r => r.includes('S')); put({ x: m[y].indexOf('S'), y, d: lvl().face }); }
+      function level() {
+        const m = lvl().map; tiles = []; tries = 0; busy = false; grid.style.cssText = `--w:${m[0].length};--h:${m.length}`;
+        grid.replaceChildren(...m.flatMap(r => [...r].map(c => h('i', { class: c === '#' ? 'wall' : '' }, c === 'G' ? '🚩' : ''))), robot); place();
+        head.textContent = lvl().tip || `Reach the flag with ${lvl().max} tiles or fewer. ▲ shows where the robot is looking.`; draw();
+      }
+      function draw(now) {
+        ctx.status(`Level ${n + 1} of ${ROBOT_LEVELS.length} · ${tiles.length} of ${lvl().max} tiles`);
+        palette.replaceChildren(...['F', 'L', 'R', '2', '3', '4', '}'].filter(t => n > 2 || 'FLR'.includes(t)).map(t => h('button', { class: 'opt chip', disabled: busy || tiles.length >= lvl().max, onclick: () => { tiles.push(t); Sound.play('pop'); place(); draw(); } }, names[t][0], ' ', names[t][1])));
+        list.replaceChildren(...(tiles.length ? tiles.map((t, i) => h('button', { class: 'bot-tile' + (i === now ? ' now' : '') + (/[\d}]/.test(t) ? ' rep' : ''), 'aria-label': `Remove ${names[t][1]}`, onclick: () => { if (busy) return; tiles.splice(i, 1); place(); draw(); } }, names[t][0], /\d/.test(t) ? t : '')) : [h('span', { class: 'hint' }, 'Your instructions go here.')]));
+        code.replaceChildren(...(tiles.length ? [codeView(robotCode(tiles, Store.course === 'py'), Store.course === 'py' ? 'py' : 'js')] : [])); go.disabled = busy || !tiles.length;
+      }
+      function run() {
+        const r = robotWalk(lvl(), tiles); let i = 0; busy = true; place(); draw();
+        const step = () => {
+          if (i < r.steps.length) { const s = r.steps[i++]; put(s); draw(s.tile); Sound.play(s.bump ? 'wrong' : 'tick'); timer = setTimeout(step, r.steps.length > 14 ? 170 : 320); return; }
+          busy = false;
+          if (r.won) { Store.setBest('robot', Math.max(Store.best('robot'), n + 1)); Sound.play('right'); confetti(); n++; if (n >= ROBOT_LEVELS.length) return finish(); head.textContent = 'You did it! Next level...'; timer = setTimeout(level, 1100); busy = true; } else { tries++; head.textContent = r.error + (tries > 1 && lvl().tip ? ' ' + lvl().tip : ' Change your tiles and try again.'); Sound.play('wrong'); draw(); }
+        };
+        step();
+      }
+      function finish() { const won = n - start; ctx.end({ score: Math.max(n, Store.best('robot')), f: Math.min(1, won / 3), text: won ? `You solved ${plural(won, 'level')}!` : 'That one’s tricky. It’ll be here when you come back.' }); }
+      level();
+    },
+  },
+  bugs: {
+    name: 'Bug Hunt', e: '🐞', how: 'One line in each program is broken. Tap it! You have three hearts.',
+    play(ctx) {
+      const made = typedCourses().flatMap(c => c.bugs), own = shuffle(seenUnits().flatMap(u => UNITS[u].lessons.flatMap(l => l.quiz).filter(w => w.t === 'bug').map(w => Q.ready(w, null, UNITS[u].course)))); const list = shuffle([...own.slice(0, 6), ...Array.from({ length: Math.max(4, 10 - own.length) }, () => Q.gen(one(made)))]).slice(0, 10);
+      let i = 0, left = 3, score = 0;
+      const next = () => {
+        if (i >= list.length || !left) return ctx.end({ score, f: score / list.length, text: `You squashed ${plural(score, 'bug')}.` });
+        const q = list[i++], box = h('div', { class: 'q-body in' }); ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`);
+        ctx.body.replaceChildren(h('h2', { class: 'q' }, 'Where’s the bug?'), box);
+        Quiz.render.bug(q, box, f => { Store.answer(q.key, !!f); if (f) { score++; Sound.play('right'); } else { left--; Sound.play('wrong'); } ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`); const b = h('button', { class: 'btn', onclick: next }, i >= list.length || !left ? 'Finish' : 'Next bug'); box.append(h('p', {}, rich(q.x)), b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); });
+      };
+      next();
+    },
+  },
+  rush: {
+    name: 'Output Rush', e: '⚡', how: 'What does the code output? Answer as many as you can in 60 seconds.',
+    play(ctx) {
+      const names = [...new Set(seenLessons().flatMap(l => l.gens))].filter(g => !/Bug|Spell|quoteFix|where|direction/.test(g)); let score = 0, tries = 0, t = 60, wait = 0, over = false;
+      const bar = h('i', { class: 'go', style: 'animation-duration:60s' }), box = h('div', { class: 'q-body' }); ctx.body.append(h('div', { class: 'timer' }, bar), box);
+      const show = () => ctx.status(`${t}s · ${score} right`), clock = setInterval(() => { t--; show(); if (t <= 0) end(); }, 1000);
+      ctx.cleanup(() => { clearInterval(clock); clearTimeout(wait); });
+      function end() { if (over) return; over = true; clearInterval(clock); clearTimeout(wait); ctx.end({ score, f: Math.min(1, score / 12), text: `${score} right out of ${tries}.` }); }
+      function next() { if (over) return; const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice(q, box, f => { tries++; Store.answer(q.key, !!f); if (f) score++; Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); }); }
+      show(); next();
+    },
+  },
+  match: {
+    name: 'Code Match', e: '🎴', how: 'Turn over two cards at a time. Match each piece of code with what it does.',
+    play(ctx) {
+      const c = Store.place(Store.course) ? Store.course : 'blocks', top = Math.max(0, ...seenUnits().filter(u => UNITS[u].course === c).map(posOf)), pool = PAIRS[c].filter(p => p[2] <= top), pairs = sample(pool, 6); let first = null, lock = false, turns = 0, found = 0, t = 0;
+      const cards = shuffle(pairs.flatMap(([a, b], id) => [{ id, code: a }, { id, text: b }]));
+      const grid = h('div', { class: 'cards' }, cards.map((c, i) => { c.i = i; return (c.el = h('button', { class: 'card', 'aria-label': `Card ${i + 1}, face down`, onclick: () => flip(c) }, h('span', { class: 'card-in' }, h('span', { class: 'back' }, '</>'), h('span', { class: 'front' }, c.code ? h('code', {}, colorCode(c.code, Store.course)) : c.text)))); }));
+      const note = h('p', { class: 'hint', 'aria-live': 'polite' }, 'Pick two cards.'); ctx.body.append(grid, note); ctx.cleanup(() => clearTimeout(t));
+      const face = (c, up) => { c.el.classList.toggle('up', up); c.el.setAttribute('aria-label', up ? c.code || c.text : `Card ${c.i + 1}, face down`); };
+      const show = () => ctx.status(`${found} of 6 pairs · ${plural(turns, 'turn')}`);
+      function flip(c) {
+        if (lock || c.done || c === first) return; face(c, true); Sound.play('tap'); if (!first) { first = c; return; }
+        turns++; const a = first; first = null;
+        if (a.id === c.id) { [a, c].forEach(x => { x.done = true; x.el.classList.add('done'); }); found++; Sound.play('right'); note.textContent = `${pairs[c.id][0]} ${pairs[c.id][1]}`; if (found === 6) { const score = Math.max(20, 100 - Math.max(0, turns - 8) * 6); t = setTimeout(() => ctx.end({ score, f: score / 100, text: `All 6 pairs in ${turns} turns.` }), 1300); } } else { lock = true; t = setTimeout(() => { face(a, false); face(c, false); lock = false; }, 1100); }
+        show();
+      }
+      show();
+    },
+  },
+};
