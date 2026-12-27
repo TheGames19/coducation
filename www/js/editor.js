@@ -1,22 +1,24 @@
 // The code editor, colored code, and the "bench": an editor with a Run button and a stage.
 // Each language's colors. Groups: comment, string, number, keyword, built-in name.
 const CODE_LANGS = {
-  js: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(\d+(?:\.\d+)?)\b|\b(let|const|if|else|for|while|of|in|function|return|true|false|await|async|break|continue|new|null|undefined)\b|\b(console|prompt|document|setInterval|clearInterval|setTimeout|everyFrame|Number|Math)\b/g,
+  js: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(\d+(?:\.\d+)?)\b|\b(let|const|if|else|for|while|of|in|function|return|import|export|true|false|await|async|break|continue|new|null|undefined)\b|\b(console|prompt|document|setInterval|clearInterval|setTimeout|everyFrame|Number|Math)\b/g,
   py: /(#.*)|([fF]?"(?:\\.|[^"\\\n])*"?|[fF]?'(?:\\.|[^'\\\n])*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|in|def|return|True|False|None|and|or|not|import|from|global|break|continue|pass|is)\b|\b(print|input|int|str|float|len|range|sum|min|max|sorted|list|random|math|time|turtle|every_frame)\b/g,
   html: /(<!--[\s\S]*?(?:-->|$))|("[^"\n]*"?)|(&\w+;)|(<\/?[a-zA-Z][\w-]*|\/?>|<!\w+)|\b([a-zA-Z-]+)(?==)/g,
   css: /(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|#[0-9a-fA-F]{3,8}\b)|(-?\b\d+(?:\.\d+)?(?:px|%|em|rem|s|deg|fr|vh|vw)?)|(@[\w-]+|[.#]?[\w-]+(?:\s*:\s*(?:hover|active|focus))?(?=[^{};:]*\{))|([\w-]+)(?=\s*:)/g,
 };
 const TOKEN_KIND = ['c', 's', 'n', 'k', 'f'];
 /** Web lessons mix three languages. This tells which one a piece is. */
-const webKind = c => (/^\s*<(?!=)/.test(c) ? 'html' : /\b(let|const|document|console|function|addEventListener|querySelector|innerText|textContent)\b|=>|^\s*\w+\.\w+/.test(c) ? 'js' : 'css');
+const webKind = c => (/^\s*<(?!=)/.test(c) ? 'html' : /^\s*[[{]|\b(let|const|import|export|await|return|document|console|function|addEventListener|querySelector|innerText|textContent)\b|=>|^\s*\w+\.\w+/.test(c) ? 'js' : 'css');
+const isWeb = lang => lang === 'web' || lang === 'apps';
 function colorCode(code, lang = 'js') {
-  const out = []; let at = 0; const re = CODE_LANGS[lang === 'web' ? webKind(code) : lang] || CODE_LANGS.js;
+  const out = []; let at = 0; const re = CODE_LANGS[isWeb(lang) ? webKind(code) : lang] || CODE_LANGS.js;
   for (const m of code.matchAll(re)) { if (!m[0]) continue; if (m.index > at) out.push(code.slice(at, m.index)); out.push(h('span', { class: 'tk-' + TOKEN_KIND[m.slice(1).findIndex(x => x !== undefined)] }, m[0])); at = m.index + m[0].length; }
   out.push(code.slice(at)); return out;
 }
 /** Code to read, not edit. Blocks show as a picture, and web pages show each file. */
 function codeView(code, lang) {
   if (lang === 'blocks') return Blocks.view(code);
+  if (lang === 'apps' && APP_FILE.test(code.split('\n')[0])) { const p = splitFiles(code), names = Object.keys(p.files).sort((a, b) => (b === p.open) - (a === p.open)); return h('div', { class: 'file-views' }, names.map(n => h('div', {}, h('small', {}, n), codeView(p.files[n], AppRun.kind(n))))); }
   if (lang === 'web') { const p = splitPage(code), files = [['html', 'index.html'], ['css', 'style.css'], ['js', 'script.js']].filter(([k]) => p[k]); if (files.length > 1 || p.css !== undefined || p.js !== undefined) return h('div', { class: 'file-views' }, files.map(([k, n]) => h('div', {}, h('small', {}, n), codeView(p[k], k)))); }
   return h('pre', { class: 'code', tabindex: '0', 'aria-label': 'Code' }, h('code', {}, colorCode(code, lang)));
 }
@@ -60,6 +62,7 @@ const KEY_NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arrow
  */
 function createBench(opts) {
   if (opts.lang === 'web') return createWebBench(opts);
+  if (opts.lang === 'apps') return createAppBench(opts);
   const { code, goals, onPass, onChange, onRun, tools, lang = 'js' } = opts, blocks = lang === 'blocks', real = blocks || lang === 'py' ? lang : 'js';
   let job = null, drew = false, run = 0;
   const ed = blocks ? Blocks.editor(code, { tools, onChange }) : createEditor(code, { onRun: start, onChange, lang });

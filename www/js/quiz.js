@@ -10,7 +10,7 @@ const Quiz = (() => {
       body.append(optionGrid(q, done));
     },
     bug(q, body, done) {
-      const lines = q.c.split('\n'), kind = q.lang === 'web' ? webKind(q.c) : q.lang, els = lines.map((l, i) => h('button', { class: 'bug-line', 'aria-label': `Line ${i + 1}: ${l}`, onclick() {
+      const lines = q.c.split('\n'), kind = isWeb(q.lang) ? webKind(q.c) : q.lang, els = lines.map((l, i) => h('button', { class: 'bug-line', 'aria-label': `Line ${i + 1}: ${l}`, onclick() {
         els.forEach((b, x) => { b.disabled = true; if (x + 1 === q.line) b.classList.add('good'); }); const good = i + 1 === q.line; if (!good) this.classList.add('bad');
         els[q.line - 1].after(h('div', { class: 'bug-fix' }, h('small', {}, 'Fixed: '), h('code', {}, colorCode(q.fix, kind)))); done(good ? 1 : 0);
       } }, h('i', {}, i + 1), h('code', {}, colorCode(l, kind))));
@@ -34,7 +34,7 @@ const Quiz = (() => {
       body.append(h('p', { class: 'hint' }, 'Tap them in order. Tap again to take one back.'), slots, tray, go);
     },
   };
-  const codey = (t, lang) => lang !== 'blocks' && (/[;(){}=[\]]|^[^\w\s]+$|<\/?\w/.test(t) || (lang === 'py' && /^\s*(if|for|while|def|import|print)\b.*[:\w]$/.test(t) && /:$|^import/.test(t)) || (lang === 'web' && /^[.#@]?[\w-]+: |^[.#][\w-]+$/.test(t)));
+  const codey = (t, lang) => lang !== 'blocks' && (/[;(){}=[\]]|^[^\w\s]+$|<\/?\w/.test(t) || (lang === 'py' && /^\s*(if|for|while|def|import|print)\b.*[:\w]$/.test(t) && /:$|^import/.test(t)) || (isWeb(lang) && /^[.#@]?[\w-]+: |^[.#][\w-]+$/.test(t)));
   /** Shows an answer the way the program would: one message on each line. */
   const output = t => (/^(nothing|An error)$/.test(t) ? h('em', {}, t) : t.split(' then ').map(l => h('span', { class: 'out-line' }, l)));
   function optionGrid(q, done) {

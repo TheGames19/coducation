@@ -18,6 +18,7 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 | JavaScript | 8 | Type real JavaScript |
 | HTML + CSS | 4 | Edit index.html, style.css and script.js next to a live page |
 | Python | 6 | Type real Python |
+| Web Apps | 4 | Build apps from many linked HTML, CSS, JavaScript and JSON files |
 
 Each unit has 4 or 5 lessons (cards, 2 challenges, a quiz), a project and a boss quiz. New players take a short starting quiz that finds their level in a course.
 
@@ -27,15 +28,24 @@ Each unit has 4 or 5 lessons (cards, 2 challenges, a quiz), a project and a boss
   - `js/data/`: the lessons. `units-blocks.js` explains how to write one.
   - `js/courses.js`: the list of courses.
   - `js/blocks.js`: the blocks, and how they turn into code.
-  - `js/runner.js`: runs JavaScript and Python in a sandbox. `js/webrun.js` does the same for web pages.
+  - `js/runner.js`: runs JavaScript and Python in a sandbox. `js/webrun.js` does the same for web pages, and `js/apprun.js` for apps with many files.
   - `js/lib/`: Blockly and Skulpt. To rebuild them: `node scripts/build-libs.cjs <folder with node_modules>`.
 - `server/`: accounts and saving (Express and MongoDB). `npm test` in `server` checks it.
 
 A learner's code can't see accounts, saves or the internet.
 
-## Before putting it online
+## Putting it online
 
-Set `APP_API_SECRET`, `MONGO_HOST`, `MONGO_DB`, `MONGO_USER`, `MONGO_PASSWORD` and `ALLOWED_ORIGINS` on the host, and use https. A recovery email is optional and saved, but nothing sends email yet, so a lost password can't be reset.
+GitHub Pages serves the app and [Render](https://render.com) runs the account server, with MongoDB Atlas for the database.
+
+1. Run `npm --prefix server run secrets -- --hosting`. It writes `server/config/hosting-secrets.env` (keep it private).
+2. In Atlas, have a database user, and allow Render in under Network Access.
+3. In Render: New > Blueprint > this repo. `render.yaml` sets everything up and asks for the Atlas host, user and password, and the three secrets.
+4. Open `https://coducation-api.onrender.com/api/health`. It should say `"ready":true`. If Render gave the server a different address, put that in `www/config.js`.
+
+The free server sleeps after 15 quiet minutes and takes about a minute to wake up.
+
+A recovery email is optional and saved, but nothing sends email yet, so a lost password can't be reset.
 
 ## Thanks to
 

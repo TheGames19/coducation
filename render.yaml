@@ -1,0 +1,39 @@
+# Render Blueprint for the Coducation account server (server/).
+# In Render: New > Blueprint > pick this repo. It asks for the values marked
+# "sync: false" (never put real secrets in this file: it's public).
+services:
+  - type: web
+    name: coducation-api
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server ci --include=dev && npm --prefix server run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.x
+      - key: ENVIRONMENT
+        value: release
+      # The site allowed to call the API (no path, no trailing slash).
+      - key: ALLOWED_ORIGINS
+        value: https://jet-jimoh.github.io
+      # Render sits behind Cloudflare, which puts the visitor's real address here.
+      # Without it, everyone would share one limit on sign-in tries.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: MONGO_DB
+        value: coducation
+      # MongoDB Atlas: only the cluster host, e.g. cluster0.abcde.mongodb.net
+      - key: MONGO_HOST
+        sync: false
+      - key: MONGO_USER
+        sync: false
+      - key: MONGO_PASSWORD
+        sync: false
+      # From server/config/hosting-secrets.env (run: npm --prefix server run secrets -- --hosting)
+      - key: APP_API_SECRET
+        sync: false
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      - key: JWT_PUBLIC_KEY
+        sync: false

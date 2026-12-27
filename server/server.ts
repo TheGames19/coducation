@@ -16,6 +16,8 @@ const WWW = process.env.WWW_PATH || path.resolve(__dirname, '../../../www');
 export class Server {
     private app: express.Application;
     private ready = false;
+    private whenReady: Promise<void>;
+    private setReady: () => void;
 
     constructor(private router: BaseRouter) {
         this.app = express();
@@ -29,6 +31,16 @@ export class Server {
             res.json({ ok: true, ready: this.ready });
         });
         this.app.use('/', express.static(WWW));
+
+        const origins = Config.ALLOWED_ORIGINS;
+        this.app.use(cors({ origin: origins.length ? origins : true, exposedHeaders: [UserHeaderKey.AppAuthorization] }));
+        // A free host wakes the server with someone's sign-in: let it wait for the database.
+        this.whenReady = new Promise(resolve => this.setReady = resolve);
+        this.app.use('/api', async (_req, res, next) => {
+            if (!this.ready) await Promise.race([this.whenReady, new Promise(resolve => setTimeout(resolve, 10000))]);
+            if (this.ready) next();
+            else res.status(503).json({ error: 'starting' });
+        });
 
         this.openDatabase();
         const server = this.app.listen(Config.SERVER_PORT, () => {
@@ -51,12 +63,11 @@ export class Server {
         await db.collection('user_saves').createIndex({ authOid: 1 }, { unique: true });
         this.initRoutes();
         this.ready = true;
+        this.setReady();
         console.log('Database connected.');
     }
 
     private initRoutes() {
-        const origins = Config.ALLOWED_ORIGINS;
-        this.app.use(cors({ origin: origins.length ? origins : true, exposedHeaders: [UserHeaderKey.AppAuthorization] }));
         this.router.init().forEach(route => {
             this.app.use(route.path, (<BaseController>Injector.get(route.controller)).getRouter(route.path));
         });

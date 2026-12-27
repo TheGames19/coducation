@@ -3,6 +3,9 @@
 // and the next sync catches up (see merge.js for how two copies combine).
 const Sync = (() => {
   const base = (window.COD_CONFIG && window.COD_CONFIG.api || (location.protocol.startsWith('http') ? location.origin : 'http://localhost:8091')).replace(/\/$/, '');
+  const hosted = !!(window.COD_CONFIG && window.COD_CONFIG.api);
+  // A free host sleeps when nobody is playing and takes about a minute to wake, so nudge it now.
+  if (hosted) fetch(`${base}/api/health`, { mode: 'no-cors' }).catch(() => {});
   let token = Store.read('token'), user = Store.read('user');
   let timer = 0, running = null, again = false, status = token ? 'idle' : 'off';
   if (user && !Store.read('owner')) Store.write('owner', user); // signed in before accounts were needed
@@ -12,7 +15,7 @@ const Sync = (() => {
   async function call(path, body) {
     const sent = token; let r;
     try {
-      r = await fetch(`${base}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(20000) });
+      r = await fetch(`${base}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(body || {}), signal: AbortSignal.timeout(hosted ? 90000 : 20000) });
     } catch (_) { return { success: false, offline: true, msg: 'I can’t reach the server right now. Try again later.' }; }
     const fresh = r.ok && token && token === sent && r.headers.get('App-Authorization'); // the server renews old sign-ins
     if (fresh) { token = fresh.replace('Bearer ', ''); Store.write('token', token); }

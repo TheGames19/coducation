@@ -76,7 +76,7 @@ export class Database {
                     resolve(true);
                 }
                 catch(e) {
-                    console.log(`Error occurred connecting to ${type} DB`, connection, e);
+                    console.log(`Error occurred connecting to ${type} DB`, connection.ip, connection.db, e); // never the password
                     resolve(false);
                 }
             });

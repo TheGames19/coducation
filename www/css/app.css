@@ -276,3 +276,8 @@ code.in { background: var(--soft); border-radius: 8px; padding: 1px 6px; font-si
 .helper, .helper > div { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .helper pre, .helper .blocks-pic { max-width: 100%; box-sizing: border-box; }
 .out-line { display: block; overflow-wrap: anywhere; } .out-line + .out-line { margin-top: 4px; }
+.file-tabs .plus { border-style: dashed; opacity: .85; }
+.page-bar button { background: #fff; color: #274b80; border-radius: 10px; min-height: 32px; padding: 2px 12px; font-size: 13px; } .page-bar button:last-child { margin-left: auto; }
+.courses.small { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 480px) { .courses.small { grid-template-columns: repeat(6, 1fr); } .courses.small .course { grid-column: span 2; } .courses.small .course:nth-child(n+4) { grid-column: span 3; } }
+@media (min-width: 481px) { .courses { grid-template-columns: repeat(5, 1fr); } }

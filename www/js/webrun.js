@@ -16,14 +16,15 @@ const WebRun = (() => {
     const show = v => (typeof v === 'string' ? v : v instanceof Element ? `<${v.tagName.toLowerCase()}>` : (() => { try { return JSON.stringify(v) ?? String(v); } catch (_) { return String(v); } })());
     window.__tick = () => { const n = performance.now(); if (!t0) { t0 = n; setTimeout(() => { t0 = 0; }); } else if (n - t0 > 2000) { t0 = 0; throw new Error('STUCK'); } };
     console.log = console.warn = console.info = console.error = window.alert = (...a) => { if (++lines <= 200) send({ t: 'say', v: a.map(show).join(' ').slice(0, 2000) }); };
-    addEventListener('error', e => { if (e.target === window) { e.preventDefault(); send({ t: 'err', m: e.message, line: /^blob:/.test(e.filename) ? e.lineno : 0 }); } });
-    addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && a.getAttribute('href')[0] !== '#') { e.preventDefault(); send({ t: 'link', v: a.getAttribute('href') }); } });
-    addEventListener('submit', e => e.preventDefault());
+    addEventListener('error', e => { if (e.target === window) { e.preventDefault(); send({ t: 'err', m: e.message, line: /^blob:/.test(e.filename) ? e.lineno : 0, file: (window.__files || {})[e.filename] }); } });
+    addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !e.defaultPrevented && a.getAttribute('href')[0] !== '#') { e.preventDefault(); send({ t: 'link', v: a.getAttribute('href') }); } });
+    if (!document.querySelector('meta[content*=form-action]')) addEventListener('submit', e => e.preventDefault()); // web apps handle this themselves (see apprun.js)
     const all = s => /^(html|body)$/.test(s) ? [s === 'body' ? document.body : document.documentElement] : [...document.body.querySelectorAll(s)].filter(x => x.tagName !== 'SCRIPT'), one = s => all(s)[0];
     const rules = l => [...l].flatMap(r => [r, ...(r.cssRules ? rules(r.cssRules) : [])]);
     window.__t = { one, all, text: s => (one(s) ? one(s).textContent.trim() : ''), css: (s, p) => { const el = typeof s === 'string' ? one(s) : s; return el ? getComputedStyle(el)[p] : ''; }, px: (s, p) => parseFloat(window.__t.css(s, p)) || 0,
       color: c => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; },
-      rule: re => rules([...document.styleSheets].flatMap(s => [...s.cssRules])).find(r => re.test(r.selectorText || r.cssText)), click: s => { const e = typeof s === 'string' ? one(s) : s; if (e) e.click(); }, type: (s, v) => { const e = one(s); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } } };
+      rule: re => rules([...document.styleSheets].flatMap(s => [...s.cssRules])).find(r => re.test(r.selectorText || r.cssText)), click: s => { const e = typeof s === 'string' ? one(s) : s; if (e) e.click(); }, type: (s, v) => { const e = one(s); if (e) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } },
+      submit: s => { const f = one(s); if (f) f.requestSubmit(); }, wait: ms => new Promise(r => setTimeout(r, ms)) };
   }
   /** Adds a check inside every loop, so one that never ends can't freeze the page. */
   function guard(js) {
@@ -35,9 +36,11 @@ const WebRun = (() => {
     }
     return out + js.slice(i);
   }
+  /** Swaps names like cat.png for pictures that come with the app. */
+  const pics = html => html.replace(/(<img\b[^>]*?\bsrc\s*=\s*["']?)(?:images\/)?(\w+)\.(?:png|jpg|jpeg|gif|svg)/gi, (all, pre, n) => (PICS[n.toLowerCase()] ? pre + pic(PICS[n.toLowerCase()]) : all));
   function build(page, checks) {
     const { html, css = '', js } = splitPage(page), safe = s => s.replace(/<\/(script|style)/gi, '<\\/$1');
-    const body = html.replace(/(<img\b[^>]*?\bsrc\s*=\s*["']?)(?:images\/)?(\w+)\.(?:png|jpg|jpeg|gif|svg)/gi, (all, pre, n) => (PICS[n.toLowerCase()] ? pre + pic(PICS[n.toLowerCase()]) : all));
+    const body = pics(html);
     const after = `// A new frame can finish loading before anything on it is laid out, and then every box measures 0.
 addEventListener('load', () => { let waits = 0; const check = () => { if (!document.documentElement.getBoundingClientRect().width && waits++ < 200) return setTimeout(check, 15); const f = [${(checks || []).map(c => (c ? `(${c})` : 'null')).join(',')}]; parent.postMessage({ t: 'done', ok: f.map(g => { try { return g ? !!g(window.__t) : true; } catch (_) { return false; } }) }, '*'); };
 ${js ? `const s = document.createElement('script'); s.src = URL.createObjectURL(new Blob([${JSON.stringify(guard(js)).replace(/</g, '\\u003c')}], { type: 'text/javascript' })); s.onload = s.onerror = () => setTimeout(check, 30); document.body.append(s);` : 'check();'} });`;
@@ -54,7 +57,7 @@ ${js ? `const s = document.createElement('script'); s.src = URL.createObjectURL(
       const t = setTimeout(() => end(null), 15000); addEventListener('message', hear); f.srcdoc = build(page, list.map(([, r]) => r.dom && r.dom.toString())); document.body.append(f);
     });
   }
-  return { build, goals, explain, frame, guard };
+  return { build, goals, explain, frame, guard, harness, pics };
 })();
 /** The editor, live page and goals for HTML, CSS and page JavaScript. */
 function createWebBench({ code, goals, onPass, onChange, onRun }) {

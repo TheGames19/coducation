@@ -1,8 +1,10 @@
 // Makes fresh secrets and writes them to server/config/secrets.env (gitignored,
 // never commit it). `npm start` reads that file. When hosting, make a separate set
-// and copy each value into the matching environment variable on the host.
+// (hosting-secrets.env, also gitignored) and copy each value into the matching
+// environment variable on the host.
 //
 //   npm run secrets
+//   npm run secrets -- --hosting
 //
 // Running it again makes new secrets; anyone signed in would have to sign in
 // again once the host uses them.
@@ -10,9 +12,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const out = path.join(__dirname, '..', 'config', 'secrets.env');
+const name = process.argv.includes('--hosting') ? 'hosting-secrets.env' : 'secrets.env';
+const out = path.join(__dirname, '..', 'config', name);
 if (fs.existsSync(out) && !process.argv.includes('--force')) {
-    console.log('secrets.env already exists. Use --force to replace it.');
+    console.log(name + ' already exists. Use --force to replace it.');
     process.exit(0);
 }
 

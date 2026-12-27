@@ -340,7 +340,7 @@ export class RequestUtility {
             return forwardIp;
         };
     
-        const ip = forwardId() || request.connection.remoteAddress; 
+        const ip = (Config.CLIENT_IP_HEADER && <string>request.headers[Config.CLIENT_IP_HEADER]) || forwardId() || request.connection.remoteAddress; 
     
         if (ip && ip.substring(0, 7) == "::ffff:") {
             return ip.substring(7);

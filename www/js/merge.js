@@ -26,14 +26,14 @@
     return out;
   }
 
-  const LANGS = ['blocks', 'js', 'web', 'py'];
+  const LANGS = ['blocks', 'js', 'web', 'py', 'apps'];
   // Programs: id → { n: name, c: code, l: language, t: last edited, x: 1 once deleted }
   const MAX_PROGRAMS = 60, MAX_CODE = 12000;
   function programs(m) {
     const all = [];
     if (isObj(m)) for (const k of Object.keys(m)) {
       const p = m[k]; if (!/^[a-z0-9-]{1,24}$/.test(k) || !isObj(p)) continue;
-      all.push([k, p.x ? { t: num(p.t, 4e12), x: 1 } : { n: String(p.n || 'My program').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || 'My program', c: String(p.c || '').slice(0, MAX_CODE), l: LANGS.includes(p.l) ? p.l : 'js', t: num(p.t, 4e12) }]);
+      all.push([k, p.x ? { t: num(p.t, 4e12), x: 1 } : { n: String(p.n || 'My program').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || 'My program', c: String(p.c || '').slice(0, MAX_CODE), l: /^==== [\w./-]+ ====/.test(p.c) ? 'apps' : LANGS.includes(p.l) ? p.l : 'js', t: num(p.t, 4e12) }]);
     }
     return Object.fromEntries(all.sort((a, b) => b[1].t - a[1].t || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_PROGRAMS + 40));
   }

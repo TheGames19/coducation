@@ -16,4 +16,7 @@ export class BaseConfig {
 
     /** Websites allowed to call the API from a browser (CORS). Empty = any. */
     static ALLOWED_ORIGINS: string[] = [];
+
+    /** Header where a trusted proxy puts the visitor's address. Only set it when hosted behind one, or it can be faked. */
+    static CLIENT_IP_HEADER = '';
 }
