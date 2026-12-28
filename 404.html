@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coducation</title>
+  <!-- GitHub Pages shows this for an address that isn't a file, like /Coducation/games. It passes the
+       address to index.html, which opens that page and puts the address back (see www/js/route.js). -->
+  <script>
+    var root = location.hostname.endsWith('.github.io') ? '/' + location.pathname.split('/')[1] + '/' : '/';
+    var page = location.pathname.slice(root.length).replace(/^\/+/, '');
+    if (!/\.\w+$/.test(page)) location.replace(root + '?/' + page);
+  </script>
+</head>
+<body style="font-family: sans-serif; text-align: center; padding: 60px 20px">
+  <h1>There’s nothing here</h1>
+  <p><a id="home" href="/">Go to Coducation</a></p>
+  <script>document.getElementById('home').href = root;</script>
+</body>
+</html>

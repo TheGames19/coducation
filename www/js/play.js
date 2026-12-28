@@ -113,7 +113,7 @@ function startProject(u) {
   const stage = Stage.open(p.n, { ask: false }); let runs = 0, t = 0;
   const foot = h('div', { class: 'win', hidden: true, 'aria-live': 'polite' }), tip = h('div', { class: 'tip', hidden: true });
   const keep = () => { clearTimeout(t); t = 0; if (!Store.saveProgram(id, Store.program(id)?.name || p.n, bench.value, unit.course)) toast('You have a lot of programs! Delete one to save this.', '📦'); };
-  const bench = stageBench(stage, { code: saved ? saved.code : p.start, goals: p.steps, lang: unit.course, tools: p.tools, saveKey: id, onChange() { clearTimeout(t); t = setTimeout(keep, 700); }, onPass() {
+  const bench = stageBench(stage, { code: saved ? saved.code : p.start, goals: p.steps, lang: unit.course, tools: p.tools, saveKey: id, name: () => p.n, onChange() { clearTimeout(t); t = setTimeout(keep, 700); }, onPass() {
     keep(); const k = unit.id + ':P'; if (!foot.hidden) return; const fresh = !has2(k); if (fresh) { Store.setStars(k, 1); Store.addXp(80); checkBadges(); }
     Sound.play('win'); confetti(); foot.hidden = false;
     foot.replaceChildren(bitsy('wow'), h('div', { class: 'fb-text' }, h('b', {}, 'You built a program!', fresh && h('span', { class: 'xp' }, '+80 XP')), h('p', {}, 'It’s saved in My Programs. Make it even better, or face the boss.')), h('button', { class: 'btn', onclick: () => Stage.close('unit/' + unit.id) }, 'Done')); foot.scrollIntoView({ block: 'nearest' });

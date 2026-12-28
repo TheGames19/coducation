@@ -1,8 +1,10 @@
 {
   "name": "Coducation",
   "short_name": "Coducation",
-  "description": "Coding for kids. Start with blocks, then learn JavaScript, HTML + CSS and Python, play games and build your own programs.",
-  "start_url": "./index.html",
+  "description": "Coding for kids. Start with blocks, then learn JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#e6f2ff",
   "theme_color": "#1667e8",

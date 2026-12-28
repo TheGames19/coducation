@@ -28,7 +28,7 @@
 
   const LANGS = ['blocks', 'js', 'web', 'py', 'apps'];
   // Programs: id → { n: name, c: code, l: language, t: last edited, x: 1 once deleted }
-  const MAX_PROGRAMS = 60, MAX_CODE = 12000;
+  const MAX_PROGRAMS = 60, MAX_CODE = 40000;
   function programs(m) {
     const all = [];
     if (isObj(m)) for (const k of Object.keys(m)) {

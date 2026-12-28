@@ -60,7 +60,7 @@ const Screens = {
       players.length ? h('div', { class: 'who' }, h('p', {}, 'Or keep playing as'), players.map(p => h('button', { type: 'button', class: 'opt chip', onclick: () => { Store.switchTo(p.id); App.go('home'); } }, FACES[p.face], ' ', p.name))) : h('button', { type: 'button', class: 'link', onclick: signOut }, `Not ${Sync.user}? Sign out`));
   },
 
-  /** The starting quiz: everyone sees this before anything else. #level/js goes straight to one course. */
+  /** The starting quiz: everyone sees this before anything else. /level/js goes straight to one course. */
   level(page, course) {
     const again = Store.placed.length > 0, opt = (e, t, d, go) => h('button', { class: 'step', onclick: go }, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, t), h('small', {}, d)));
     const box = h('div', { class: 'welcome level' }), show = (...k) => { box.replaceChildren(...[...k, again && h('button', { class: 'link', onclick: () => App.go('home') }, 'Never mind, go back')].filter(Boolean)); scrollTo(0, 0); };
@@ -87,10 +87,11 @@ const Screens = {
         h('button', { class: 'tile', onclick: () => App.go('wonders') }, h('span', { class: 'e' }, '✨'), h('b', {}, 'Wonder Cards'), h('small', {}, `${wondersFound()} of ${WONDERS.length} collected`)),
         h('button', { class: 'tile', onclick: () => App.go('review') }, h('span', { class: 'e' }, '🧠'), h('b', {}, 'Review'), h('small', {}, due ? `${due} ready to practice` : 'All caught up!')),
         h('button', { class: 'tile', onclick: () => startGame(d.game, { daily: d.key }) }, h('span', { class: 'e' }, GAMES[d.game].e), h('b', {}, 'Daily challenge'), h('small', {}, done ? 'Done! Play again?' : `${GAMES[d.game].name}, +50 XP`))),
+      ideOpen() && h('button', { class: 'tile main ide-tile', onclick: () => App.go('ide') }, h('span', { class: 'e' }, '💻'), h('b', {}, 'Coducation IDE'), h('small', {}, 'Build bigger apps with pro tools')),
       dailyFact());
   },
 
-  /** One course as a winding path: every unit, one under the other. #unit/loops opens it at that unit. */
+  /** One course as a winding path: every unit, one under the other. /unit/loops opens it at that unit. */
   learn: page => learnPage(page, courseById(Store.course), -1),
   unit(page, id) { const u = unitById(id); return u < 0 ? null : learnPage(page, courseById(UNITS[u].course), u); },
 
@@ -111,7 +112,7 @@ const Screens = {
     const make = t => { const id = Store.newId(); if (!Store.saveProgram(id, t.n === 'Blank' ? 'My program' : 'My ' + t.n.toLowerCase(), t.c, lang)) return toast('You have a lot of programs! Delete one first.', '📦'); if (t.n === 'Blank') { Store.bump('own'); Store.save(); checkBadges(); } App.go('program/' + id); };
     return h('div', {}, h('h1', {}, 'Build'), h('p', {}, 'Make anything you like. Everything saves by itself.'),
       h('h2', {}, 'Start something new'), h('div', { class: 'courses small', role: 'group', 'aria-label': 'Language' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x.id === lang), onclick: () => App.go('build/' + x.id) }, h('span', { class: 'e' }, x.e), h('b', {}, x.n)))), h('div', { class: 'regions templates' }, TEMPLATES[lang].map(t => h('button', { class: 'region', onclick: () => make(t) }, h('span', { class: 'e' }, t.e), h('b', {}, t.n), h('small', {}, t.d)))),
-      h('h2', {}, 'My programs'), list.length ? h('div', { class: 'games' }, list.map(p => { const pr = UNITS.findIndex(u => 'project-' + u.id === p.id); return h('button', { class: 'game', onclick: () => App.go('program/' + p.id) }, h('span', { class: 'e' }, pr >= 0 ? UNITS[pr].project.e : courseById(p.lang).e), h('b', {}, p.name), h('small', {}, `${courseById(p.lang).n} · ${ago(p.t)}`)); })) : h('section', { class: 'card hello' }, bitsy('happy'), h('p', {}, 'Nothing here yet. Pick a starter above and press Run!')));
+      h('h2', {}, 'My programs'), list.length ? h('div', { class: 'games' }, list.map(p => { const pr = UNITS.findIndex(u => 'project-' + u.id === p.id); return h('button', { class: 'game', onclick: () => App.go((p.id.startsWith('ide-') ? 'ide/' : 'program/') + p.id) }, h('span', { class: 'e' }, pr >= 0 ? UNITS[pr].project.e : p.id.startsWith('ide-') ? '💻' : courseById(p.lang).e), h('b', {}, p.name), h('small', {}, `${courseById(p.lang).n} · ${ago(p.t)}`)); })) : h('section', { class: 'card hello' }, bitsy('happy'), h('p', {}, 'Nothing here yet. Pick a starter above and press Run!')));
   },
 
   program(page, id) {
@@ -119,10 +120,10 @@ const Screens = {
     const name = h('input', { class: 'field', maxlength: '40', value: p.name, 'aria-label': 'Program name' }), note = h('small', { class: 'hint', 'aria-live': 'polite' }, 'Saved');
     const keep = () => { clearTimeout(t); t = 0; if (gone) return; Store.saveProgram(id, name.value.trim() || 'My program', bench.value, p.lang); note.textContent = bench.value.length > Merge.MAX_CODE ? 'This program is too long to save all of it!' : 'Saved'; };
     const soon = () => { note.textContent = 'Saving…'; clearTimeout(t); t = setTimeout(keep, 600); };
-    const bench = createBench({ code: p.code, lang: p.lang, saveKey: id, onChange: soon, onRun() { Store.bump('runs'); keep(); checkBadges(); } }); name.addEventListener('input', soon);
+    const bench = createBench({ code: p.code, lang: p.lang, saveKey: id, name: () => name.value, onChange: soon, onRun() { Store.bump('runs'); keep(); checkBadges(); } }); name.addEventListener('input', soon);
     page.after(() => () => { if (t) keep(); bench.destroy(); });
     return h('div', { class: 'program' }, back('build', 'Build'), h('div', { class: 'prog-head' }, name, note), bench.el,
-      h('div', { class: 'row wrap left' }, h('button', { class: 'btn small ghost', onclick: () => helpSheet(p.lang) }, '📋 Helper'), h('button', { class: 'btn small ghost', onclick() { keep(); const n = Store.newId(); if (Store.saveProgram(n, name.value + ' copy', bench.value, p.lang)) { App.go('program/' + n); toast('Here’s your copy!', '📄'); } else toast('You have a lot of programs! Delete one first.', '📦'); } }, 'Make a copy'), h('button', { class: 'btn small danger', async onclick() { if (await dialog(`Delete ${name.value}?`, h('p', {}, 'This deletes the program for good, on all your devices.'), [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, kind: 'danger' }])) { gone = true; clearTimeout(t); t = 0; Store.dropProgram(id); Store.write(`appdata:${Store.me().id}:${id}`, null); App.go('build'); } } }, 'Delete')));
+      h('div', { class: 'row wrap left' }, h('button', { class: 'btn small ghost', onclick: () => helpSheet(p.lang) }, '📋 Helper'), p.lang === 'apps' && h('button', { class: 'btn small ghost', onclick() { keep(); App.go('ide/' + id); } }, '💻 Open in the IDE'), h('button', { class: 'btn small ghost', onclick() { keep(); const n = Store.newId(); if (Store.saveProgram(n, name.value + ' copy', bench.value, p.lang)) { App.go('program/' + n); toast('Here’s your copy!', '📄'); } else toast('You have a lot of programs! Delete one first.', '📦'); } }, 'Make a copy'), h('button', { class: 'btn small danger', async onclick() { if (await dialog(`Delete ${name.value}?`, h('p', {}, 'This deletes the program for good, on all your devices.'), [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, kind: 'danger' }])) { gone = true; clearTimeout(t); t = 0; Store.dropProgram(id); Store.write(`appdata:${Store.me().id}:${id}`, null); App.go('build'); } } }, 'Delete')));
   },
 
   games() {
@@ -189,7 +190,8 @@ function learnPage(page, c, goal) {
     h('div', { class: 'courses small', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => pick(x) }, h('span', { class: 'e' }, x.e), h('b', {}, x.n)))),
     mine ? h('div', { class: 'learn-info-row' }, h('span', { class: 'pill' }, `${lessonCount(c.id)} of ${lessonTotal(c.id)} lessons`), h('button', { class: 'link', onclick: () => App.go('level/' + c.id) }, 'Too easy or too hard?'))
       : h('section', { class: 'card hello' }, bitsy('happy'), h('div', {}, h('h2', {}, c.full), h('p', {}, c.d), h('button', { class: 'btn', onclick: () => App.go('level/' + c.id) }, `Start ${c.n}`))),
-    units, mine && courseDone(c.id) && h('section', { class: 'card hello' }, bitsy('wow'), h('div', {}, h('h2', {}, 'Course finished!'), h('p', {}, 'You beat every boss. Pick another course at the top, or build something big.'))));
+    units, mine && courseDone(c.id) && h('section', { class: 'card hello' }, bitsy('wow'), h('div', {}, h('h2', {}, 'Course finished!'), h('p', {}, 'You beat every boss. Pick another course at the top, or build something big.'))),
+    c.id === 'apps' && h('section', { class: 'card hello' }, h('span', { class: 'big-num' }, '💻'), h('div', {}, h('h2', {}, 'Coducation IDE'), h('p', {}, ideOpen() ? 'Ready for more? Build bigger apps, with files, tabs, a browser and a terminal like the pros use.' : 'Finish this course to open it: bigger apps, with files, tabs, a browser and a terminal like the pros use.'), h('button', { class: 'btn small', onclick: () => App.go('ide') }, ideOpen() ? 'Open the IDE' : 'Take a look'))));
 }
 function back(to, label) { return h('button', { class: 'back', onclick: () => App.go(to) }, '‹ ' + label); }
 /** The next thing to do (at: which lesson, 'build' or 'boss'): from their level onward first, then anything they skipped. */

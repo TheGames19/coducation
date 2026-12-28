@@ -24,6 +24,8 @@ const prof = (id, o) => ({ [id]: { id, name: 'Ada', face: 1, edited: 5, xp: {}, 
   try {
     for (let i = 0; i < 60; i++) { try { if ((await (await fetch(URL_ + '/api/health')).json()).ready) break; } catch {} await new Promise(r => setTimeout(r, 150)); }
     const page = await fetch(URL_ + '/js/merge.js'); ok('serves the game', page.status === 200);
+    const deep = await fetch(URL_ + '/unit/loops'); ok('serves the app for its own pages', deep.status === 200 && /js\/load\.js/.test(await deep.text()));
+    ok('a missing file is still missing', (await fetch(URL_ + '/js/nope.js')).status === 404);
     ok('server files are not served', (await fetch(URL_ + '/../server/package.json')).status === 404 && (await fetch(URL_ + '/%2e%2e/package.json')).status !== 200);
 
     let r = await call('auth/create', { username: 'Star_Fox', password: 'short' }); ok('short password refused', !r.success);

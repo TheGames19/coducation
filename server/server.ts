@@ -31,6 +31,8 @@ export class Server {
             res.json({ ok: true, ready: this.ready });
         });
         this.app.use('/', express.static(WWW));
+        // The app's own pages, like /games or /unit/loops, are all the same file.
+        this.app.get(/^\/(?!api(\/|$))[^.]*$/, (_req, res) => res.sendFile(path.join(WWW, 'index.html')));
 
         const origins = Config.ALLOWED_ORIGINS;
         this.app.use(cors({ origin: origins.length ? origins : true, exposedHeaders: [UserHeaderKey.AppAuthorization] }));

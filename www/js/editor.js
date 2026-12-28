@@ -1,10 +1,11 @@
 // The code editor, colored code, and the "bench": an editor with a Run button and a stage.
 // Each language's colors. Groups: comment, string, number, keyword, built-in name.
 const CODE_LANGS = {
-  js: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(\d+(?:\.\d+)?)\b|\b(let|const|if|else|for|while|of|in|function|return|import|export|true|false|await|async|break|continue|new|null|undefined)\b|\b(console|prompt|document|setInterval|clearInterval|setTimeout|everyFrame|Number|Math)\b/g,
+  js: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(\d+(?:\.\d+)?)\b|\b(let|const|if|else|for|while|of|in|function|return|import|export|true|false|await|async|break|continue|new|null|undefined|class|extends|this|super|try|catch|throw|typeof|switch|case)\b|\b(console|prompt|document|setInterval|clearInterval|setTimeout|everyFrame|Number|Math)\b/g,
   py: /(#.*)|([fF]?"(?:\\.|[^"\\\n])*"?|[fF]?'(?:\\.|[^'\\\n])*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|in|def|return|True|False|None|and|or|not|import|from|global|break|continue|pass|is)\b|\b(print|input|int|str|float|len|range|sum|min|max|sorted|list|random|math|time|turtle|every_frame)\b/g,
   html: /(<!--[\s\S]*?(?:-->|$))|("[^"\n]*"?)|(&\w+;)|(<\/?[a-zA-Z][\w-]*|\/?>|<!\w+)|\b([a-zA-Z-]+)(?==)/g,
   css: /(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|#[0-9a-fA-F]{3,8}\b)|(-?\b\d+(?:\.\d+)?(?:px|%|em|rem|s|deg|fr|vh|vw)?)|(@[\w-]+|[.#]?[\w-]+(?:\s*:\s*(?:hover|active|focus))?(?=[^{};:]*\{))|([\w-]+)(?=\s*:)/g,
+  txt: /(?!)/g, md: /(?!)/g,
 };
 const TOKEN_KIND = ['c', 's', 'n', 'k', 'f'];
 /** Web lessons mix three languages. This tells which one a piece is. */
@@ -52,7 +53,7 @@ function createEditor(code, { onRun, onChange, label = 'Your code', lang = 'js' 
   });
   const keys = h('div', { class: 'ed-keys', role: 'group', 'aria-label': 'Handy symbols' }, (lang === 'html' ? [['< >', '<>', 1], ['</ >', '</>', 1], ['" "', '""', 1], ['=', '='], ['/', '/'], ['class', 'class=""', 1], ['⇥', TAB]] : lang === 'css' ? [['{ }', '{}', 1], [':', ':'], [';', ';'], ['px', 'px'], ['.', '.'], ['#', '#'], ['-', '-'], ['⇥', TAB]] : lang === 'py' ? [['( )', '()', 1], ['" "', '""', 1], [':', ':'], ['=', '='], ['+', '+'], ['<', '<'], ['>', '>'], ['[ ]', '[]', 1], ['{ }', '{}', 1], ['f" "', 'f""', 1], ['_', '_'], ['⇥', TAB]] : [['( )', '()', 1], ['{ }', '{}', 1], ['" "', '""', 1], ['=', '='], ['+', '+'], [';', ';'], ['<', '<'], ['>', '>'], ['[ ]', '[]', 1], ['` `', '``', 1], ['⇥', TAB]]).map(([t, v, b]) => h('button', { type: 'button', 'aria-label': t === '⇥' ? 'Indent' : null, onpointerdown: e => e.preventDefault(), onclick: () => put(v, b) }, t)));
   box.append(keys); area.value = code; draw();
-  return { el: box, area, get value() { return area.value; }, set value(v) { area.value = v; bad = 0; draw(); }, mark(n) { bad = n; draw(); }, blur() { area.blur(); }, destroy() {} };
+  return { el: box, area, get value() { return area.value; }, set value(v) { area.value = v; bad = 0; draw(); }, put, mark(n) { if (n === bad) return; bad = n; draw(); }, blur() { area.blur(); }, destroy() {} };
 }
 
 const KEY_NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'space', Enter: 'enter', Escape: 'escape' };

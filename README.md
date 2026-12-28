@@ -22,6 +22,8 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 
 Each unit has 4 or 5 lessons (cards, 2 challenges, a quiz), a project and a boss quiz. New players take a short starting quiz that finds their level in a course.
 
+After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the left, tabs, a browser tab, a terminal and autofill. It has 5 guided projects, or learners can start their own. Any web app can be downloaded as a zip.
+
 ## Where things are
 
 - `www/`: the app. Plain HTML, CSS and JavaScript, with no build step.
@@ -29,10 +31,16 @@ Each unit has 4 or 5 lessons (cards, 2 challenges, a quiz), a project and a boss
   - `js/courses.js`: the list of courses.
   - `js/blocks.js`: the blocks, and how they turn into code.
   - `js/runner.js`: runs JavaScript and Python in a sandbox. `js/webrun.js` does the same for web pages, and `js/apprun.js` for apps with many files.
+  - `js/ide.js`: the IDE. `js/suggest.js` is its autofill, and `js/data/ide-projects.js` has the guided projects.
+  - `js/load.js`: the list of scripts. Add a new file there and in `sw.js`.
   - `js/lib/`: Blockly and Skulpt. To rebuild them: `node scripts/build-libs.cjs <folder with node_modules>`.
 - `server/`: accounts and saving (Express and MongoDB). `npm test` in `server` checks it.
 
 A learner's code can't see accounts, saves or the internet.
+
+## Addresses
+
+Every page has its own address, like `/games` or `/unit/loops`. Our server sends `www/index.html` for all of them. GitHub Pages can't do that, so it uses `index.html`, `404.html` and `sw.js` in this folder: `404.html` catches the address and `index.html` opens it. `js/route.js` does the rest.
 
 ## Putting it online
 

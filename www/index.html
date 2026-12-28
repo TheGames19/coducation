@@ -6,11 +6,19 @@
   <title>Coducation: Learn to code</title>
   <meta name="description" content="Coding for kids. Start with blocks, then learn JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.">
   <meta name="theme-color" content="#1667e8">
+  <!-- The page our own server sends for every address (/games, /unit/loops). A folder needs no base. -->
+  <script>
+    if (location.protocol.startsWith('http')) {
+      window.COD_ROOT = '/';
+      if (/\/www\/(index\.html)?$/.test(location.pathname)) location.replace('../' + location.hash); // the old GitHub Pages address
+      else document.write('<base href="/">');
+    }
+    // Written here, after the base, so the browser doesn't start looking for them in the wrong folder.
+    document.write('<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/ide.css"><script src="js/theme.js"><\/script>');
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/app.css">
-  <script src="js/theme.js"></script>
 </head>
 <body>
   <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -18,35 +26,6 @@
   <div id="stage" hidden></div>
   <div id="toasts" aria-live="polite"></div>
   <noscript>Coducation needs JavaScript to run.</noscript>
-
-  <!-- Plain scripts (no build step), so index.html also opens straight from a folder. Order matters. -->
-  <script src="config.js"></script>
-  <script src="js/data/units-blocks.js"></script>
-  <script src="js/data/units-1.js"></script>
-  <script src="js/data/units-2.js"></script>
-  <script src="js/data/units-web.js"></script>
-  <script src="js/data/units-py.js"></script>
-  <script src="js/data/units-apps.js"></script>
-  <script src="js/data/extras.js"></script>
-  <script src="js/merge.js"></script>
-  <script src="js/util.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/courses.js"></script>
-  <script src="js/lessons.js"></script>
-  <script src="js/turtle.js"></script>
-  <script src="js/runner.js"></script>
-  <script src="js/editor.js"></script>
-  <script src="js/webrun.js"></script>
-  <script src="js/apprun.js"></script>
-  <script src="js/blocks.js"></script>
-  <script src="js/questions.js"></script>
-  <script src="js/quiz.js"></script>
-  <script src="js/games.js"></script>
-  <script src="js/wonders.js"></script>
-  <script src="js/play.js"></script>
-  <script src="js/screens.js"></script>
-  <script src="js/app.js"></script>
+  <script>{ const el = document.createElement('script'); el.src = 'js/load.js'; document.body.append(el); }</script>
 </body>
 </html>

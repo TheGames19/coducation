@@ -91,23 +91,23 @@ const AppRun = (() => {
   }
   /**
    * Checks an app. A goal can use: dom (runs in the page, may be async), again (the same, after the page is opened a second
-   * time), page, saved (what localStorage starts with), has (a file that must exist), and re / no, in one file with `in`.
+   * time), page, saved (what localStorage starts with), without (a file to take away first), swap (files to change first), has (a file that must exist), and re / no, in one file with `in`.
    */
   function goals(list, text) {
     const { files } = splitFiles(text), clean = Object.fromEntries(Object.entries(files).map(([n, s]) => [n, noComments(n, s)])), all = Object.values(clean).join('\n');
     return Promise.all(list.map(async ([label, r]) => {
       const src = r.in ? clean[r.in] : all; let ok = src !== undefined && (!r.has || files[r.has] !== undefined) && (!r.re || r.re.test(src)) && (!r.no || !r.no.test(src));
-      if (ok && r.dom) { const one = await once(files, r.page, r.saved || {}, r.dom.toString()); ok = one.ok; if (ok && r.again) ok = (await once(files, r.page, one.saved, r.again.toString())).ok; }
+      if (ok && r.dom) { const use = { ...files }; delete use[r.without]; Object.assign(use, r.swap); const one = await once(use, r.page, r.saved || {}, r.dom.toString()); ok = one.ok; if (ok && r.again) ok = (await once(use, r.page, one.saved, r.again.toString())).ok; }
       return { text: label, ok };
     }));
   }
   /** What an app put in localStorage, kept to a sensible size. */
   const kept = v => { const out = {}; let size = 0; if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { size += k.length + String(x).length; if (size > 60000) break; out[k] = String(x); } return out; };
-  return { build, goals, problems, explain, frame, path, kind, kept };
+  return { build, goals, problems, brokenJson, explain, frame, path, kind, kept };
 })();
 
 /** The editor, files, live app and goals for a web app. saveKey: keep its localStorage under this name on this device. */
-function createAppBench({ code, goals, onPass, onChange, onRun, saveKey }) {
+function createAppBench({ code, goals, onPass, onChange, onRun, saveKey, name = () => 'my-app' }) {
   const eds = {}, dataKey = saveKey && `appdata:${Store.me().id}:${saveKey}`; let cur = '', page = 'index.html', saved = AppRun.kept(dataKey && Store.read(dataKey)), t = 0, gone = false, turn = 0;
   const tabs = h('div', { class: 'file-tabs', role: 'group', 'aria-label': 'Files' }), host = h('div', { class: 'files' }), list = goals && h('ul', { class: 'goals' }), note = h('div', { class: 'run-note', 'aria-live': 'polite' }), out = h('div', { class: 'console', hidden: true, role: 'log', 'aria-label': 'Console' });
   const address = h('span', {}), wipe = h('button', { type: 'button', hidden: true, onclick: () => { keep({}); show(); toast('Saved data cleared.', '🧹'); } }, 'Clear saved data');
@@ -117,7 +117,7 @@ function createAppBench({ code, goals, onPass, onChange, onRun, saveKey }) {
   function keep(v) { saved = AppRun.kept(v); wipe.hidden = !Object.keys(saved).length; if (dataKey) Store.write(dataKey, saved); }
   function pick(n) {
     cur = n; Object.entries(eds).forEach(([k, e]) => { e.el.hidden = k !== n; });
-    tabs.replaceChildren(...Object.keys(eds).map(k => h('button', { type: 'button', 'aria-pressed': String(k === n), onclick: () => pick(k) }, k)), h('button', { type: 'button', class: 'plus', onclick: add }, '+ New file'), n !== 'index.html' && h('button', { type: 'button', class: 'plus', 'aria-label': `Delete ${n}`, title: `Delete ${n}`, onclick: () => drop(n) }, '🗑️') || '');
+    tabs.replaceChildren(...Object.keys(eds).filter(k => !/(^|\/)\./.test(k)).map(k => h('button', { type: 'button', 'aria-pressed': String(k === n), onclick: () => pick(k) }, k)), h('button', { type: 'button', class: 'plus', onclick: add }, '+ New file'), n !== 'index.html' && h('button', { type: 'button', class: 'plus', 'aria-label': `Delete ${n}`, title: `Delete ${n}`, onclick: () => drop(n) }, '🗑️') || '');
   }
   function put(n, text) { eds[n] = createEditor(text, { lang: AppRun.kind(n), onChange: changed, onRun: run, label: n }); host.append(eds[n].el); }
   function fill(text) { host.replaceChildren(); for (const k in eds) delete eds[k]; const p = splitFiles(text); for (const n in p.files) put(n, p.files[n]); page = 'index.html'; pick(p.open); }
@@ -147,6 +147,6 @@ function createAppBench({ code, goals, onPass, onChange, onRun, saveKey }) {
     else if (d.t === 'link') { const to = String(d.v), p = AppRun.path(to, page); if (!/^(\w+:|\/\/)/.test(to) && eds[p] && AppRun.kind(p) === 'html') { page = p; note.replaceChildren(); const bad = AppRun.problems(files(), p); if (bad.length) oops(bad[0]); open(); } else toast(/^\w+:/.test(to) ? `That link goes to ${to.slice(0, 60)}` : `There’s no page called ${p.slice(0, 40)}`, '🔗'); }
   };
   addEventListener('message', hear); fill(code); drawGoals(); keep(saved); setTimeout(show);
-  const box = h('div', { class: 'bench' }, h('div', { class: 'bench-code' }, tabs, host, h('div', { class: 'row bench-row' }, h('button', { class: 'btn run', onclick: run }, '▶ Run'), h('small', { class: 'hint' }, 'The app updates as you type.'))), h('div', { class: 'bench-out' }, list, note, holder, out));
+  const box = h('div', { class: 'bench' }, h('div', { class: 'bench-code' }, tabs, host, h('div', { class: 'row bench-row' }, h('button', { class: 'btn run', onclick: run }, '▶ Run'), h('small', { class: 'hint' }, 'The app updates as you type.'), saveKey && h('button', { class: 'btn small ghost', onclick: () => Zip.download(name(), files()) }, '⬇️ Download my app'))), h('div', { class: 'bench-out' }, list, note, holder, out));
   return { el: box, get value() { return value(); }, set(v) { fill(v); keep({}); show(); }, halt() {}, destroy() { gone = true; clearTimeout(t); removeEventListener('message', hear); } };
 }

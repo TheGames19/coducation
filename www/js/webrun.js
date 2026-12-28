@@ -15,9 +15,9 @@ const WebRun = (() => {
     const send = m => parent.postMessage(m, '*'); let lines = 0, t0 = 0;
     const show = v => (typeof v === 'string' ? v : v instanceof Element ? `<${v.tagName.toLowerCase()}>` : (() => { try { return JSON.stringify(v) ?? String(v); } catch (_) { return String(v); } })());
     window.__tick = () => { const n = performance.now(); if (!t0) { t0 = n; setTimeout(() => { t0 = 0; }); } else if (n - t0 > 2000) { t0 = 0; throw new Error('STUCK'); } };
-    console.log = console.warn = console.info = console.error = window.alert = (...a) => { if (++lines <= 200) send({ t: 'say', v: a.map(show).join(' ').slice(0, 2000) }); };
+    const say = k => (...a) => { if (++lines <= 200) send({ t: 'say', k, v: a.map(show).join(' ').slice(0, 2000) }); }; console.log = console.info = window.alert = say(); console.warn = say('warn'); console.error = say('error');
     addEventListener('error', e => { if (e.target === window) { e.preventDefault(); send({ t: 'err', m: e.message, line: /^blob:/.test(e.filename) ? e.lineno : 0, file: (window.__files || {})[e.filename] }); } });
-    addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !e.defaultPrevented && a.getAttribute('href')[0] !== '#') { e.preventDefault(); send({ t: 'link', v: a.getAttribute('href') }); } });
+    addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented) return; e.preventDefault(); if (a.getAttribute('href')[0] === '#') { const to = document.getElementById(a.getAttribute('href').slice(1)); if (to) to.scrollIntoView(); else scrollTo(0, 0); } else { send({ t: 'link', v: a.getAttribute('href') }); } });
     if (!document.querySelector('meta[content*=form-action]')) addEventListener('submit', e => e.preventDefault()); // web apps handle this themselves (see apprun.js)
     const all = s => /^(html|body)$/.test(s) ? [s === 'body' ? document.body : document.documentElement] : [...document.body.querySelectorAll(s)].filter(x => x.tagName !== 'SCRIPT'), one = s => all(s)[0];
     const rules = l => [...l].flatMap(r => [r, ...(r.cssRules ? rules(r.cssRules) : [])]);
@@ -57,7 +57,9 @@ ${js ? `const s = document.createElement('script'); s.src = URL.createObjectURL(
       const t = setTimeout(() => end(null), 15000); addEventListener('message', hear); f.srcdoc = build(page, list.map(([, r]) => r.dom && r.dom.toString())); document.body.append(f);
     });
   }
-  return { build, goals, explain, frame, guard, harness, pics };
+  /** The picture for a name like images/cat.png, if there is one. */
+  const picture = ref => { const e = PICS[ref.split('/').pop().replace(/\.\w+$/, '').toLowerCase()]; return e && pic(e); };
+  return { build, goals, explain, frame, guard, harness, pics, picture };
 })();
 /** The editor, live page and goals for HTML, CSS and page JavaScript. */
 function createWebBench({ code, goals, onPass, onChange, onRun }) {
