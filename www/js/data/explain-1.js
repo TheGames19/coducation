@@ -5,6 +5,14 @@
 // A hint says how to work it out. It never says the answer.
 window.EXPLAIN = {
 'bk-first': { lessons: [
+  ['You’ll get to know the editor, the place where you build with blocks. Even if you’ve used blocks somewhere else, have a quick look. Ours work in their own way!',
+    ['Blocks have colors that tell you what they do. Blue ones talk, purple ones draw and orange ones repeat or wait. Each lesson gives you the blocks you need, so the shelf changes. Swipe or scroll it to see them all.',
+      'Your program starts at **when Run is pressed**. Only blocks joined to it will run, from top to bottom. When you drag a block, everything under it comes along. That’s handy for moving a whole group.',
+      'Each block has different parts to fill in. **Say** has one, for words. **Stamp** has four: a picture, two numbers for where it goes, and one for how big it is. A small white part is still easy to hit: just tap close to it.',
+      'The mouth grows to fit whatever you put in it. Blocks in the mouth belong to the repeat. Blocks under it wait until it’s finished.',
+      'Remember that blocks underneath come along when you drag, so check what you’re throwing away. The **See the code** button shows your blocks as real JavaScript or Python. Nothing you do there can break your program.'],
+    ['Drag blocks from the shelf and snap them under “when Run is pressed”.', 'A block that isn’t joined on won’t run.', 'Tap a white part to change it.', 'Drag a block to the trash can to throw it away.'],
+    ['It’s on the left on a computer and at the bottom on a phone.', 'Run starts at the top block and follows the ones joined to it. Can it get to this one?', 'Think about what you did to change the animal.', 'Look at the shapes. Which one has a gap in the middle?', 'What do you do with paper you don’t need?']],
   ['You’ll make your first program! You’ll find out what a program is, how a computer reads it, and how to make it say your own words. Everything else in coding builds on this.',
     ['A computer can’t guess what you want. It only does what the blocks tell it, one by one. The **say** block means “show these words”. When you press Run, the computer reads your blocks and follows them.',
       'The order of your blocks matters. If you swap two of them, the program does things in a different order. It never skips ahead, and it never goes back up by itself.',

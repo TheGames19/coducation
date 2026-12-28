@@ -23,6 +23,23 @@ const BK9 = ['forever', 'set', 'change', 'clear', 'stamp', 'circle', 'box', 'ran
 
 window.UNITS = [
 { course: 'blocks', id: 'bk-first', e: '🧱', n: 'First Blocks', d: 'Snap blocks together to talk, draw and repeat.', lessons: [
+  { k: 'tour', n: 'Meet the Blocks', e: '🧰', tools: ['say', 'stamp', 'clear', 'repeat'], cards: [
+    ['The shelf', 'New blocks wait on the **shelf**. It’s on the left on a computer, and at the bottom on a phone. Drag a **say** block out of it and drop it in the big space.', [['say', 'Hello!']]],
+    ['Snap them together', 'One block here is floating on its own. Drag it under the other **say** until you see a gray shape, then let go. **Snap!** Now press **Run**.', { go: [['say', 'I’m connected']], loose: [[24, 220, [['say', 'Me too!']]]], vars: [] }],
+    ['Fill in the white parts', 'Tap a **white part** to type your own words or numbers. A part with a small arrow opens a list to pick from. Try a new animal and a new color!', [['clear', 'skyblue'], ['stamp', '🐱', 200, 150, 100]]],
+    ['Blocks with a mouth', 'Some blocks have a **mouth** that holds other blocks. **Repeat** does everything in its mouth again and again. Drag the floating **say** into it, then press Run.', { go: [['repeat', 3, []]], loose: [[24, 260, [['say', 'Yum!']]]], vars: [] }],
+    ['Throw it away', 'Don’t want a block? Drag it to the **trash can**, or back to the shelf. Throw away the block that says Oops!', [['say', 'Keep me'], ['say', 'Oops!']]],
+  ], tasks: [
+    { t: 'The `Go!` block is floating on its own. Snap it on under `Ready`, then press Run.', start: { go: [['say', 'Ready']], loose: [[24, 220, [['say', 'Go!']]]], vars: [] }, goals: [['It says Ready, then Go!', { out: ['Ready', 'Go!'] }]], hint: 'Drag the floating block until a gray shape shows up under **say Ready**, then let go.', sol: [['say', 'Ready'], ['say', 'Go!']] },
+    { t: 'Throw away the `Oops!` block. Then change `cat` to `dog`.', start: [['say', 'Oops!'], ['say', 'cat']], goals: [['The Oops! block is gone', { see: s => !s.includes('Oops!') }], ['It only says dog', { out: ['dog'] }]], hint: 'A block takes the ones under it along when you drag it. So move the **cat** block away first, or put it back after.', sol: [['say', 'dog']] },
+    { t: 'Put the **say** block in the mouth of the **repeat**, so it says `Hop!` 3 times.', start: [['repeat', 3, []], ['say', 'Hop!']], goals: [['It says Hop! 3 times', { out: ['Hop!', 'Hop!', 'Hop!'] }], ['It uses a repeat', { re: /for \(/ }]], hint: 'Drag **say** into the gap in the middle of the **repeat** block.', sol: [['repeat', 3, [['say', 'Hop!']]]] },
+  ], quiz: [
+    M('Where do you get new blocks?', ['From the shelf', 'From the Run button', 'From the trash can', 'From the stage'], 'Drag a block off the shelf and drop it in the big space.'),
+    M('A block is floating on its own. What happens to it when you press Run?', ['It’s skipped', 'It runs first', 'It runs twice', 'It gets deleted'], 'Only blocks joined to “when Run is pressed” will run.'),
+    M('Which part of a block do you tap to type your own words?', ['The white part', 'The colored edge', 'The bump at the bottom', 'The corner'], 'White parts are for your words and numbers.'),
+    M('Which block has a mouth for other blocks?', [[['repeat', 3, []]], [['say', 'Open wide!']], [['clear', 'red']], [['stamp', '👄', 200, 150, 90]]], 'The blocks in the mouth of a repeat happen again and again.'),
+    M('How do you throw a block away?', ['Drag it to the trash can', 'Press Run', 'Tap its white part', 'Snap it under another block'], 'You can also drag it back to the shelf.'),
+  ], gens: ['bkSay', 'bkLast'] },
   { n: 'Talk to Me', e: '💬', tools: BK1, cards: [
     ['Your first program', 'A **program** is a list of instructions for a computer. These blocks are a program! Press **Run** to start it.', [['say', 'Hello, world!']]],
     ['Top to bottom', 'The computer starts at the top and does one block at a time. Drag another **say** block from the side and snap it on the bottom.', [['say', 'Knock knock!'], ['say', 'Who’s there?']]],

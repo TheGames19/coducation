@@ -1,6 +1,6 @@
 // Runs a list of questions on the stage, one at a time.
-// Each renderer calls done(score 0..1) once. A miss doesn't show the right answer, because the question
-// comes back at the end with a hint. The minigames don't bring questions back, so they set q.reveal.
+// Each renderer calls done(score 0..1) once. After a miss, q.reveal shows the right answer. The question then comes back
+// at the end, a bit different (see twist.js). Only the starting quiz doesn't reveal anything.
 // q.easier is how many wrong choices to take away: that helps after a second miss.
 const Quiz = (() => {
   const OK = .999;
@@ -25,12 +25,13 @@ const Quiz = (() => {
       const fixed = []; for (const r of right.slice(0, Math.min(q.easier || 0, right.length - 2))) fixed.push(pool.find(p => p.label === r && !fixed.includes(p))); picked = [...fixed];
       const slots = h('ol', { class: 'slots' }), tray = h('div', { class: 'chips' });
       const go = button('Check', () => { over = true; go.remove(); won = picked.every((p, i) => p.label === right[i]); draw(); done(picked.filter((p, i) => p.label === right[i]).length / right.length); });
+      const face = t => (q.lang === 'blocks' && /^say /.test(t) ? Blocks.view([['say', t.slice(4)]], false) : t);
       const draw = () => {
         slots.replaceChildren(...right.map((r, i) => {
           const p = picked[i], cls = !over ? '' : won ? 'good' : !q.reveal ? 'bad' : p.label === r ? 'good' : 'bad';
-          return h('li', {}, p ? h('button', { class: 'opt mono ' + cls, disabled: over || fixed.includes(p), onclick() { picked = picked.filter(x => x !== p); Sound.play('tap'); draw(); } }, p.label, over && p.note && h('small', {}, p.note)) : h('span', { class: 'empty' }));
+          return h('li', {}, p ? h('button', { class: 'opt mono ' + cls, disabled: over || fixed.includes(p), onclick() { picked = picked.filter(x => x !== p); Sound.play('tap'); draw(); } }, face(p.label), over && p.note && h('small', {}, p.note)) : h('span', { class: 'empty' }));
         }));
-        tray.replaceChildren(...pool.filter(p => !picked.includes(p)).map(p => h('button', { class: 'opt mono', onclick() { picked.push(p); Sound.play('pop'); draw(); } }, p.label)));
+        tray.replaceChildren(...pool.filter(p => !picked.includes(p)).map(p => h('button', { class: 'opt mono', onclick() { picked.push(p); Sound.play('pop'); draw(); } }, face(p.label))));
         go.disabled = picked.length < right.length;
         if (over && !won && q.reveal) tray.replaceChildren(h('div', { class: 'answer-line' }, 'Right order:', codeView(right.join('\n'), q.lang === 'blocks' ? 'none' : q.lang)));
       };
@@ -62,22 +63,23 @@ const Quiz = (() => {
   const MISSES = ['Not quite.', 'That’s not it.', 'Wrong this time.'];
 
   /**
-   * Plays the questions. finish({ right, total, pct, xp }) runs at the end. Missed ones come back at the end with a
-   * hint: once, or until they're right if the question is a "must". From the second time on, wrong choices are taken away too.
+   * Plays the questions. finish({ right, total, pct, xp }) runs at the end. A miss shows the answer and why. Then one like it
+   * comes back at the end: once, or until it's right if the question is a "must". From the second time on, wrong choices are taken away too.
    */
   function run(stage, questions, finish) {
     const total = questions.length, queue = questions.slice(); let n = 0, points = 0, right = 0, xp = 0, combo = 0;
     const bar = h('i'), body = h('div', { class: 'q-body' }), foot = h('div', { class: 'feedback', 'aria-live': 'polite' });
     stage.top(h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Quiz progress' }, bar));
     stage.body.append(body, foot);
-    function next() {
+    async function next() {
+      if (n < queue.length && queue[n].soon) { const at = queue[n]; queue[n] = { ...await at.soon, again: at.again }; if (!body.isConnected) return; }
       stage.clean();
       bar.style.width = n / queue.length * 100 + '%';
       if (n >= queue.length) return finish({ right, total, pct: points / total, xp });
       const q = queue[n++]; let answered = false;
       foot.className = 'feedback'; foot.replaceChildren();
-      const less = q.again ? q.again - (q.hint ? 1 : 0) : 0, hint = q.again && [q.hint, less && q.type !== 'order' && 'I crossed out something it isn’t.', less && q.type === 'order' && q.items.length > 2 && 'I put the start in place for you.'].filter(Boolean).join(' '), ask = { ...q, easier: less };
-      body.replaceChildren(q.again ? h('p', { class: 'again' }, '↻ Let’s try this one again') : '', title(q), hint ? h('div', { class: 'tip q-hint' }, h('p', {}, h('b', {}, '💡 Hint: '), rich(hint)), Speak.button(hint)) : '');
+      const less = q.again ? q.again - 1 : 0, hint = less > 0 && [q.hint, less && q.type !== 'order' && 'I crossed out something it isn’t.', less && q.type === 'order' && q.items.length > 2 && 'I put the start in place for you.'].filter(Boolean).join(' '), ask = { ...q, easier: less, reveal: true };
+      body.replaceChildren(q.again ? h('p', { class: 'again' }, '↻ You missed one like this. Look closely, it’s a bit different!') : '', title(q), hint ? h('div', { class: 'tip q-hint' }, h('p', {}, h('b', {}, '💡 Hint: '), rich(hint)), Speak.button(hint)) : '');
       body.className = 'q-body'; void body.offsetWidth; body.classList.add('in');
       Speak.auto(aloud(q) + (hint ? `\nHint: ${hint}` : ''));
       render[q.type](ask, body, score => {
@@ -87,11 +89,11 @@ const Quiz = (() => {
         combo = good ? combo + 1 : 0;
         const gain = q.again ? (good ? 4 : 0) : Math.round(score * 10) + (good && combo >= 3 ? 2 : 0);
         if (!q.again) { points += score; if (good) right++; }
-        if (!good && (!q.again || q.must)) queue.push({ ...Q.fresh(q), again: (q.again || 0) + 1 });
+        if (!good && (!q.again || q.must)) queue.push({ soon: Q.fresh(q), again: (q.again || 0) + 1 });
         xp += gain; if (gain) Store.addXp(gain); else Store.save();
         Sound.play(good ? 'right' : 'wrong');
-        const cont = button(n >= queue.length ? 'Finish' : 'Next', next, 'next');
-        const cheer = one(good ? CHEERS : score ? NEARLY : MISSES), why = good ? q.x : q.again && !q.must ? 'Practice this one in Review, and you’ll get it.' : score ? 'Some of it is right. It’ll come back at the end, with a hint.' : 'It’ll come back at the end, with a hint.';
+        const cont = button(n >= queue.length ? 'Finish' : 'Next', () => { cont.disabled = true; next(); }, 'next');
+        const cheer = one(good ? CHEERS : score ? NEARLY : MISSES), ans = q.type === 'choice' && q.options.find(o => o.right).label, then = q.again && !q.must ? 'You can practice it in Review.' : 'You’ll get one like it at the end.', why = good ? q.x : [typeof ans === 'string' && !ans.includes('\n') && `The answer is ${codey(ans, q.lang) ? `\`${ans}\`` : `**${ans.split(' then ').join(', then ')}**`}${/[.!?]$/.test(ans) ? '' : '.'}`, q.x, then].filter(Boolean).join(' ');
         Speak.auto(`${cheer}\n${why}`);
         foot.replaceChildren(bitsy(good ? 'wow' : score ? 'happy' : 'oops'), h('div', { class: 'fb-text' }, h('b', {}, cheer, gain > 0 && h('span', { class: 'xp' }, `+${gain} XP`), combo >= 3 && h('span', { class: 'xp' }, `${combo} in a row!`)), h('p', {}, rich(why))), Speak.button(`${cheer}\n${why}`), cont);
         foot.classList.add('show', good ? 'good' : 'bad');

@@ -22,7 +22,7 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 
 Web Apps opens after the final bosses of JavaScript and HTML + CSS.
 
-Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question only says it was wrong. It comes back at the end with a hint. **💡 Help me** reads the learner's code and hints at what to fix next, without saying the same thing twice. New players take a short starting quiz that finds their level in a course.
+Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question shows the answer and why. At the end it comes back a bit different, so the answer can't just be remembered. **💡 Help me** reads the learner's code and hints at what to fix next, without saying the same thing twice. New players take a short starting quiz that finds their level in a course. If they say they've never coded, they skip it and start at Unit 1. Everyone new to Blocks starts with one lesson on how the block editor works.
 
 Every unit also has two treasure chests. Each one holds a pack of 3 **Wonder Cards**: true facts with a rarity. There are 111 to collect, and a quiz on the ones you own.
 
@@ -41,6 +41,7 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
   - `js/runner.js`: runs JavaScript and Python in a sandbox. `js/webrun.js` does the same for web pages, and `js/apprun.js` for apps with many files.
   - `js/ide.js`: the IDE. `js/suggest.js` is its autofill, and `js/data/ide-projects.js` has the guided projects.
   - `js/data/explain-*.js`: the longer explanations for every lesson, and a hint for every quiz question.
+  - `js/twist.js`: makes a missed question a bit different. `js/data/twins-*.js` has a second version of every question it can't change by itself. A new lesson question needs one too.
   - `js/speak.js`: reads cards, questions and hints aloud with the browser's voices, and picks the most natural one. Those are online, so the browser sends them the words.
   - `js/coach.js`: works out the Help me hints.
   - `js/data/daily.js`: the daily challenges. `js/daily.js` picks today's and gives the prize.

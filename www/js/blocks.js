@@ -1,7 +1,7 @@
 // Block coding. A block program is plain data: a list of blocks like
 //   ['say', 'Hi'], ['repeat', 3, [ ... ]], ['set', 'score', ['+', { v: 'score' }, 1]]
 // SPEC describes every block once. The drag-and-drop editor (Blockly), the block pictures in
-// quizzes and the JavaScript and Python behind the blocks are all made from it.
+// quizzes (drawn by Blockly too, so they look just the same) and the JavaScript and Python behind the blocks are all made from it.
 const Blocks = (() => {
   const COLORS = ['red', 'orange', 'gold', 'yellow', 'green', 'teal', 'skyblue', 'blue', 'navy', 'purple', 'pink', 'brown', 'gray', 'black', 'white'], KEYS = ['left', 'right', 'up', 'down', 'space'];
   // t: words, %n = argument n. a: kinds of argument. d: starting values. out: it's a value, not a step.
@@ -73,17 +73,6 @@ const Blocks = (() => {
     return lines.join('\n');
   }
 
-  // ── Pictures of blocks ──
-  function pic(e, kind) {
-    if (e == null) return h('span', { class: 'bk-hole' }); if (isVar(e)) return h('span', { class: 'bk bk-out', style: `--bk:${INK.vars}` }, e.v); if (!Array.isArray(e)) return h('span', { class: kind === 'color' ? 'bk-lit bk-color' : 'bk-lit' }, kind === 'color' && h('i', { style: 'background:' + e }), String(e));
-    const s = SPEC[e[0]]; if (!s) return h('span'); const rows = [[]];
-    for (const part of s.t.split(/(%\d)/).filter(x => x.trim())) { const m = part.match(/^%(\d)$/); if (!m) { rows[rows.length - 1].push(h('span', {}, part.trim())); continue; } const k = s.a[m[1] - 1], v = e[m[1]]; if (k === 'body') rows.push(h('div', { class: 'bk-in' }, stack(v)), []); else rows[rows.length - 1].push(pic(k === 'var' ? { v } : v, k)); }
-    if (rows.length > 1 && !rows[rows.length - 1].length) rows[rows.length - 1].push(h('span', { class: 'bk-foot' }));
-    return h(s.out ? 'span' : 'div', { class: 'bk ' + (s.out === 2 ? 'bk-out bk-bool' : s.out ? 'bk-out' : rows.length > 1 ? 'bk-c' : ''), style: `--bk:${INK[s.c]}` }, rows.length === 1 ? rows[0] : rows.map(r => (Array.isArray(r) ? h('div', { class: 'bk-row' }, r) : r)));
-  }
-  const stack = list => h('div', { class: 'bk-stack' }, (list || []).map(b => pic(b)));
-  const view = (code, hat = true) => h('div', { class: 'blocks-pic', role: 'img', 'aria-label': 'Blocks: ' + toCode(code, true) }, h('div', { class: 'bk-stack' }, hat && h('div', { class: 'bk bk-hat', style: `--bk:${INK.go}` }, '▶ when Run is pressed'), read(code).go.map(b => pic(b))));
-
   // ── The drag-and-drop editor ──
   const T = 'cod_', shadow = (k, v) => (k === 'num' && (v === undefined || numeric(v)) ? { type: T + 'n', fields: { V: Number(v ?? 0) } } : { type: T + 't', fields: { V: String(v ?? '') } });
   const slot = (k, v, d) => (k === 'bool' ? (v == null ? null : { block: toBlock(v) }) : v !== null && typeof v === 'object' ? { shadow: shadow(k, isVar(d) || Array.isArray(d) ? undefined : d), block: toBlock(v) } : { shadow: shadow(k, v) });
@@ -141,7 +130,31 @@ const Blocks = (() => {
   }
   const mix = (hex, w) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - Math.abs(w)) + (w > 0 ? 255 * w : 0)).toString(16).padStart(2, '0')).join('');
   const theme = dark => Blockly.Theme.defineTheme('cod' + dark, { name: 'cod' + dark, base: Blockly.Themes.Zelos, startHats: false, fontStyle: { family: 'Nunito, sans-serif', weight: '700', size: 11 }, blockStyles: Object.fromEntries(Object.entries(INK).map(([k, c]) => [k, { colourPrimary: c, colourSecondary: mix(c, .25), colourTertiary: mix(c, -.25), hat: k === 'go' ? 'cap' : '' }])), componentStyles: dark ? { workspaceBackgroundColour: '#0d1f3d', flyoutBackgroundColour: '#132a52', flyoutForegroundColour: '#fff', flyoutOpacity: 1, scrollbarColour: '#5b82bd' } : { workspaceBackgroundColour: '#f6faff', flyoutBackgroundColour: '#dcebff', flyoutForegroundColour: '#0b2a5b', flyoutOpacity: 1, scrollbarColour: '#8fb3e6' } });
-  const ALL = Object.keys(SPEC);
+  const ALL = Object.keys(SPEC), zoom = () => (innerWidth < 760 ? .9 : .8);
+
+  // ── Pictures of blocks: a hidden editor draws them, and we keep a copy ──
+  let studio = null;
+  function snap(code, hat) {
+    setup();
+    if (!studio) {
+      const box = h('div', { class: 'bk-studio', 'aria-hidden': 'true' }), main = Blockly.getMainWorkspace(); document.body.append(box);
+      studio = Blockly.inject(box, { renderer: 'zelos', theme: theme(false), media: 'js/lib/media/', readOnly: true, sounds: false, zoom: { startScale: 1 } }); if (main) Blockly.common.setMainWorkspace(main);
+    }
+    const p = read(code), state = toState(hat ? { ...p, loose: [] } : { go: [], loose: [[0, 0, p.go]], vars: p.vars }); if (!hat) state.blocks.blocks.shift(); // no "when Run is pressed"
+    const on = Blockly.Events.isEnabled(); if (on) Blockly.Events.disable();
+    try { studio.clear(); Blockly.serialization.workspaces.load(state, studio); Blockly.renderManagement.triggerQueuedRenders(studio); } finally { if (on) Blockly.Events.enable(); }
+    const g = studio.getCanvas(), { x, y, width, height } = g.getBBox(), copy = g.cloneNode(true), w = width + 4, tall = height + 4; copy.removeAttribute('transform');
+    for (const n of [copy, ...copy.querySelectorAll('*')]) for (const at of ['id', 'data-id', 'tabindex', 'role']) n.removeAttribute(at);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', [x - 2, y - 2, w, tall].join(' ')); svg.setAttribute('class', 'blocklySvg'); svg.setAttribute('aria-hidden', 'true'); svg.style.width = w * zoom() + 'px'; svg.append(copy);
+    return h('div', { class: [...studio.getInjectionDiv().classList].filter(c => /-(renderer|theme)$/.test(c)).join(' ') }, svg);
+  }
+  let font = false; // the words decide how wide a block is, so their font has to be here first
+  function view(code, hat = true) {
+    const el = h('div', { class: 'blocks-pic', role: 'img', 'aria-label': 'Blocks: ' + toCode(code, true) }), draw = () => el.replaceChildren(snap(code, hat)); if (window.Blockly && font) { draw(); return el; }
+    el.append(h('span', { class: 'hint' }, 'Getting the blocks...'));
+    Promise.all([loadLib('blockly'), document.fonts.load('700 15px Nunito').catch(() => {})]).then(() => { font = true; draw(); }).catch(() => el.replaceChildren(h('span', { class: 'hint' }, 'I couldn’t load this picture. Check your internet and try again.')));
+    return el;
+  }
   /** tools: names of the blocks to offer. They grow lesson by lesson, so it never looks scary. */
   function editor(code, { tools = ALL, onChange } = {}) {
     const host = h('div', { class: 'blockly-host' }, h('p', { class: 'hint' }, 'Getting your blocks...')), peek = h('div', { class: 'block-code', hidden: true }), langs = h('div', { class: 'seg', role: 'group', 'aria-label': 'Language' }); let ws = null, now = read(code), py = false, dead = false, t = 0;
@@ -156,7 +169,7 @@ const Blocks = (() => {
       if (dead) return; setup(); const start = () => { if (dead) return; if (!host.isConnected || !host.clientWidth) { requestAnimationFrame(start); return; } host.replaceChildren();
         for (const v of [...new Set([...tools.flatMap(k => SPEC[k].a.map((a, i) => (a === 'var' ? SPEC[k].d[i] : null))).filter(Boolean)])]) if (!now.vars.includes(v)) now.vars.push(v);
         if (matchMedia('(pointer: coarse)').matches) Blockly.config.dragRadius = 10; // a finger wobbles, so don't call that a drag
-        ws = Blockly.inject(host, { renderer: 'zelos', theme: theme(dark()), media: 'js/lib/media/', toolbox: { kind: 'flyoutToolbox', contents: [] }, horizontalLayout: narrow(), toolboxPosition: narrow() ? 'end' : 'start', trashcan: true, sounds: false, zoom: { startScale: narrow() ? .9 : .8, minScale: .5, maxScale: 1.4, controls: false, pinch: true }, move: { scrollbars: true, drag: true, wheel: true }, maxInstances: { [T + 'go']: 1 } });
+        ws = Blockly.inject(host, { renderer: 'zelos', theme: theme(dark()), media: 'js/lib/media/', toolbox: { kind: 'flyoutToolbox', contents: [] }, horizontalLayout: narrow(), toolboxPosition: narrow() ? 'end' : 'start', trashcan: true, sounds: false, zoom: { startScale: zoom(), minScale: .5, maxScale: 1.4, controls: false, pinch: true }, move: { scrollbars: true, drag: true, wheel: true }, maxInstances: { [T + 'go']: 1 } });
         ws.registerButtonCallback('newvar', () => Blockly.Variables.createVariableButtonHandler(ws, () => byName(), '')); load(); if (!host.dataset.taps) { host.dataset.taps = '1'; easyTaps(host, () => ws); }
         ws.addChangeListener(e => { if (e.isUiEvent) return; if (/^var_/.test(e.type)) setTimeout(byName); clearTimeout(t); t = setTimeout(sync, 60); }); el.classList.add('ready'); }; start();
     }, () => { host.replaceChildren(h('p', { class: 'hint' }, 'I couldn’t load the blocks. Check your internet and try again.')); });

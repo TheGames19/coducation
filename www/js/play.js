@@ -32,13 +32,18 @@ function startPlacement(course, first) {
     };
     Quiz.render[q.type](q, box, after); box.append(skip); stage.body.scrollTop = 0;
   }
-  function finish() {
-    const n = Math.min(hi, us.length - 1), all = hi === us.length, un = UNITS[us[n]]; Store.setPlace(course, n + 1); if (!had) Store.addXp(20); Store.write('lastUnit', null); Store.write('pace', null);
-    const first = !n && (course === 'js' || course === 'py' ? 'blocks' : c.after), tough = first && !Store.place(first) && courseById(first); // new to coding, and picked typing
-    results(all ? 'Wow, you know a lot!' : n ? 'I found your level!' : 'A perfect place to start!', { mood: 'wow', xp: had ? 0 : 20, lines: [all ? `You aced every ${c.n} unit, so everything is open. Head for the projects!` : `You’ll start ${c.n} at Unit ${n + 1}: ${un.n} ${un.e}`, tough ? (first === 'blocks' ? 'New to coding? Blocks teach the same ideas without any typing. You can switch courses any time.' : 'New to HTML, CSS and JavaScript? This course puts them together, so learn a little of each first.') : n ? 'Everything before it is open too, if you want to go back.' : 'We’ll go one small step at a time.', 'Too easy or too hard? Change your level any time on the You page.'],
-      buttons: [...(tough ? [[`Start with ${tough.n}`, () => { Store.setPlace(first, 1); Stage.close('home'); }, 'ghost']] : []), ['Start learning', () => Stage.close(`unit/${un.id}`)]] });
-  }
+  const finish = () => settle(course, hi, had);
   next();
+}
+/** They've never done this, so no quiz: they start at the very beginning. */
+const startAtBeginning = course => (courseOpen(course) ? settle(course, 0, Store.place(course) > 0) : toast(whyLocked(course), '🔒'));
+/** Saves where someone starts a course, and tells them. at: which unit, or past the last one if they knew it all. */
+function settle(course, at, had) {
+  const c = courseById(course), us = unitsOf(course), n = Math.min(at, us.length - 1), all = at === us.length, un = UNITS[us[n]]; Store.setPlace(course, n + 1); if (!had) Store.addXp(20); Store.write('lastUnit', null); Store.write('pace', null);
+  const tour = course === 'blocks' && needsTour();
+  const first = !n && (course === 'js' || course === 'py' ? 'blocks' : c.after), tough = first && !Store.place(first) && courseById(first); // new to coding, and picked typing
+  results(all ? 'Wow, you know a lot!' : n ? 'I found your level!' : 'A perfect place to start!', { mood: 'wow', xp: had ? 0 : 20, lines: [all ? `You aced every ${c.n} unit, so everything is open. Head for the projects!` : `You’ll start ${c.n} at Unit ${n + 1}: ${un.n} ${un.e}`, tough ? (first === 'blocks' ? 'New to coding? Blocks teach the same ideas without any typing. You can switch courses any time.' : 'New to HTML, CSS and JavaScript? This course puts them together, so learn a little of each first.') : n ? 'Everything before it is open too, if you want to go back.' : 'We’ll go one small step at a time.', ...(tour && n ? ['First, one short lesson on how our blocks and the editor work.'] : []), 'Too easy or too hard? Change your level any time on the You page.'],
+    buttons: [...(tough ? [[`Start with ${tough.n}`, () => { Store.setPlace(first, 1); Stage.close('home'); }, 'ghost']] : []), ['Start learning', () => Stage.close(tour ? TOUR : `unit/${un.id}`)]] });
 }
 /** Watches how quizzes go. Offers a harder or easier unit when things are clearly off. */
 async function checkPace(u, pct) {
@@ -106,8 +111,8 @@ function startQuiz(u, i) {
   Quiz.run(Stage.open(l.n), Q.lessonQuiz(u, i), r => {
     const stars = starsFor(r.pct), was = lessonDone(u, i); if (r.right === r.total) Store.bump('perfect'); if (stars) Store.setStars(lessonKey(u, i), stars); else Store.save();
     const done = lessonDone(u, i), last = i === UNITS[u].lessons.length - 1;
-    results(stars === 3 ? 'Superstar!' : stars ? 'Quiz passed!' : 'Almost there!', { mood: stars ? 'wow' : 'happy', stars, xp: r.xp, lines: [`You got ${r.right} of ${r.total} right the first time.`, !stars ? 'Get half right to earn a star. You’ve got this!' : !done ? 'Finish the code challenges to complete this lesson.' : was ? '' : last ? 'Your project is open. Time to build!' : `${UNITS[u].lessons[i + 1].n} is open!`, stars && chestReady(u) >= 0 && 'A treasure chest just opened!'].filter(Boolean),
-      buttons: stars ? [['Try again', () => startQuiz(u, i), 'ghost'], chestReady(u) >= 0 ? ['Open the chest', () => openChest(u, chestReady(u))] : ['Keep going', () => Stage.close(done ? 'unit/' + UNITS[u].id : `lesson/${UNITS[u].id}/${i}`)]] : [['Learn it again', () => startLearn(u, i), 'ghost'], ['Try again', () => startQuiz(u, i)]] });
+    results(stars === 3 ? 'Superstar!' : stars ? 'Quiz passed!' : 'Almost there!', { mood: stars ? 'wow' : 'happy', stars, xp: r.xp, lines: [`You got ${r.right} of ${r.total} right the first time.`, !stars ? 'Get half right to earn a star. You’ve got this!' : !done ? 'Finish the code challenges to complete this lesson.' : was || (l.k === 'tour' && known(u)) ? '' : last ? 'Your project is open. Time to build!' : `${UNITS[u].lessons[i + 1].n} is open!`, stars && chestReady(u) >= 0 && 'A treasure chest just opened!'].filter(Boolean),
+      buttons: stars ? [['Try again', () => startQuiz(u, i), 'ghost'], chestReady(u) >= 0 ? ['Open the chest', () => openChest(u, chestReady(u))] : ['Keep going', () => Stage.close(done ? 'unit/' + UNITS[l.k === 'tour' ? nextStep()?.u ?? u : u].id : `lesson/${UNITS[u].id}/${i}`)]] : [['Learn it again', () => startLearn(u, i), 'ghost'], ['Try again', () => startQuiz(u, i)]] });
     checkPace(u, r.pct);
   });
 }

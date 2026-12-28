@@ -127,6 +127,8 @@ const unitOpen = u => started(u) && (openAll() || begun(u) || posOf(u) === 0 || 
 const lessonOpen = (u, i) => unitOpen(u) && (openAll() || i === 0 || lessonDone(u, i) || lessonDone(u, i - 1) || known(u) || bossDone(u));
 const buildOpen = u => unitOpen(u) && (openAll() || !lessonsLeft(u) || known(u) || bossDone(u));
 const bossCount = () => UNITS.filter((_, u) => bossDone(u)).length;
+/** The first Blocks lesson shows how the editor works. Everyone new to our blocks does it first, whatever unit they start at. */
+const TOUR = 'lesson/bk-first/0', needsTour = () => !unitsOf('blocks').some(begun);
 const lessonCount = c => UNITS.reduce((n, x, u) => n + (c && x.course !== c ? 0 : x.lessons.length - lessonsLeft(u)), 0);
 const lessonTotal = c => UNITS.reduce((n, x) => n + (c && x.course !== c ? 0 : x.lessons.length), 0);
 const courseDone = c => unitsOf(c).every(bossDone);
