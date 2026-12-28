@@ -5,14 +5,15 @@ const owned = w => Store.count(wonderKey(w)) > 0;
 const wondersFound = () => WONDERS.filter(owned).length;
 
 function howItWorks() {
-  const rows = [['🎯', 'Start at your level', 'Beginners start with blocks. A short quiz finds the right unit for you, and you can change it on the You page.'], ['🗣️', 'Pick a language', 'Blocks, JavaScript, HTML + CSS and Python are separate courses. Do one at a time, or mix them. Web Apps puts HTML, CSS and JavaScript together.'], ['📖', 'Learn', 'Read a short card, run the code and change it. You can’t break anything!'], ['⌨️', 'Code', 'Solve two challenges with blocks or real code. Stuck? There’s always a hint.'], ['⭐', 'Quiz', 'If you miss one, it comes back until you get it. Half right the first time earns a star.'], ['🛠️', 'Build a project', 'Each unit ends with a program you make yourself, like a story, a battle or a game.'], ['🎁', 'Open treasure chests', 'Every unit has two on its path. Each one has a pack of Wonder Cards to collect.'], ['👑', 'Beat the boss', 'Win a trophy and open the next unit. Know a unit already? Take its boss early to skip ahead.'], ['💡', 'Make anything', 'The Build page is yours. Start from nothing and save your own programs.']];
-  return dialog('How it works', h('ol', { class: 'how' }, rows.map(([e, a, b]) => h('li', {}, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, a), h('small', {}, b))))), [{ label: 'Got it!', value: true }]);
+  const rows = [['🎯', 'Start at your level', 'Beginners start with blocks. A short quiz finds the right unit for you, and you can change it on the You page.'], ['🗣️', 'Pick a language', 'Blocks, JavaScript, HTML + CSS and Python are separate courses. Do one at a time, or mix them. Web Apps puts HTML, CSS and JavaScript together.'], ['📖', 'Learn', 'Find out how something works, run the code and change it. You can’t break anything! Tap 🔊 to have it read to you.'], ['⌨️', 'Code', 'Solve two challenges with blocks or real code. Stuck? There’s always a hint.'], ['⭐', 'Quiz', 'If you miss one, it comes back at the end with a hint, until you get it. Half right the first time earns a star.'], ['🛠️', 'Build a project', 'Each unit ends with a program you make yourself, like a story, a battle or a game.'], ['🎁', 'Open treasure chests', 'Every unit has two on its path. Each one has a pack of Wonder Cards to collect.'], ['👑', 'Beat the boss', 'Win a trophy and open the next unit. Know a unit already? Take its boss early to skip ahead.'], ['💡', 'Make anything', 'The Build page is yours. Start from nothing and save your own programs.']];
+  return dialog('How it works', h('div', {}, Speak.button(rows.map(([, a, b]) => `${a}. ${b}`).join('\n')), h('ol', { class: 'how' }, rows.map(([e, a, b]) => h('li', {}, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, a), h('small', {}, b)))))), [{ label: 'Got it!', value: true }]);
 }
 /** One fact a day, the same for everyone. */
 function dailyFact() {
   const w = WONDERS[(Store.today() * 7) % WONDERS.length];
-  return h('section', { class: 'card daily' }, h('span', { class: 'e' }, w.e), h('div', {}, h('small', {}, 'Did you know?'), h('b', {}, `${w.q} ${w.o[0]}!`), h('span', {}, w.x)));
+  return h('section', { class: 'card daily' }, h('span', { class: 'e' }, w.e), h('div', {}, h('small', {}, 'Did you know?'), h('b', {}, `${w.q} ${w.o[0]}!`), h('span', {}, w.x)), Speak.button(`Did you know?\n${wonderText(w)}`));
 }
+const wonderText = w => `${w.q}\n${w.o[0]}!\n${w.x}`;
 
 const CHESTS = 2, PACK = 3;
 const chestKey = (u, i) => `${UNITS[u].id}:T${i}`;
@@ -64,11 +65,11 @@ function openPack() {
     const { w, isNew, xp: gain } = cards[n], rare = RARITIES[w.r]; stage.status(`Card ${n + 1} of ${cards.length}`);
     const foot = h('div', { class: 'row wrap', 'aria-live': 'polite' }, h('p', { class: 'hint' }, 'Tap the card to turn it over.'));
     const back = h('button', { class: `wcard back r-${rare.id}`, 'aria-label': `Turn over a ${rare.n.toLowerCase()} card`, onclick() {
-      Sound.play(w.r > 2 ? 'win' : 'right'); if (w.r === 4) confetti(); const face = wonderFace(w); face.classList.add('turn'); back.replaceWith(face);
+      Sound.play(w.r > 2 ? 'win' : 'right'); if (w.r === 4) confetti(); const face = wonderFace(w); face.classList.add('turn'); back.replaceWith(face); Speak.auto(wonderText(w));
       const last = n === cards.length - 1, go = h('button', { class: 'btn', onclick: () => { if (last) end(cards); else { n++; show(cards); } } }, last ? 'Finish' : 'Next card');
       foot.replaceChildren(h('span', { class: 'xp' }, isNew ? `New card! +${gain} XP` : `You have this one. +${gain} XP`), go); go.focus({ preventScroll: true }); go.scrollIntoView({ block: 'nearest' });
     } }, h('b', {}, '?'), h('span', { class: 'rarity' }, rare.n));
-    stage.body.replaceChildren(h('div', { class: 'center result' }, back, foot)); stage.body.scrollTop = 0;
+    Speak.stop(); stage.body.replaceChildren(h('div', { class: 'center result' }, back, foot)); stage.body.scrollTop = 0;
   }
   function end(cards) {
     results('Pack opened!', { mood: 'wow', xp, lines: [cards.map(c => c.w.n).join(', ') + '.', `You have ${wondersFound()} of ${WONDERS.length} cards.`, wondersFound() >= 3 && 'Can you remember the facts? Try the card quiz!'].filter(Boolean), buttons: [['See my cards', () => Stage.close('wonders'), 'ghost'], packsLeft() ? [`Open another (${packsLeft()} left)`, openPack] : ['Done', () => Stage.close()]] });
@@ -94,4 +95,4 @@ function wondersPage() {
     h('p', { class: 'rarities' }, RARITIES.slice(1).map((r, i) => { const all = WONDERS.filter(w => w.r === i + 1); return h('span', { class: 'rarity r-' + r.id }, `${r.n} ${all.filter(owned).length}/${all.length}`); })),
     Object.entries(window.WONDER_TOPICS).map(([t, [e, name]]) => { const all = WONDERS.filter(w => w.t === t); return h('section', {}, h('h2', {}, `${e} ${name}`, h('small', { class: 'hint' }, ` ${all.filter(owned).length} of ${all.length}`)), h('div', { class: 'album-grid' }, all.map(w => { const got = owned(w), r = RARITIES[w.r]; return h('button', { class: 'w-card r-' + r.id, disabled: !got, 'aria-label': got ? `${w.n}, ${r.n}` : `Not found yet, ${r.n}`, onclick: () => dialog(null, wonderFace(w)) }, h('span', { class: 'e' }, got ? w.e : '?'), got && h('b', {}, w.n), got && remembered(w) && h('i', { title: 'You remembered this one' }, '🧠')); }))); }));
 }
-const wonderFace = w => h('div', { class: `wcard r-${RARITIES[w.r].id}` }, h('span', { class: 'rarity' }, RARITIES[w.r].n), h('span', { class: 'art' }, w.e), h('b', { class: 'name' }, w.n), h('p', {}, w.q), h('p', { class: 'ans' }, w.o[0]), h('p', { class: 'story' }, w.x));
+const wonderFace = w => h('div', { class: `wcard r-${RARITIES[w.r].id}` }, h('span', { class: 'rarity' }, RARITIES[w.r].n), h('span', { class: 'art' }, w.e), h('b', { class: 'name' }, w.n), h('p', {}, w.q), h('p', { class: 'ans' }, w.o[0]), h('p', { class: 'story' }, w.x), Speak.button(() => wonderText(w)));

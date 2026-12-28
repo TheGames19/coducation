@@ -1,7 +1,7 @@
 // The stage (full-screen play area) and the router.
 const Stage = (() => {
   const el = document.getElementById('stage'), app = document.getElementById('app'); let fns = [], ret = 'home', live = false;
-  const clean = () => { fns.forEach(f => f()); fns = []; };
+  const clean = () => { Speak.stop(); fns.forEach(f => f()); fns = []; };
   async function quit() {
     if (await dialog('Leave now?', h('p', {}, 'You’ll keep your XP, but you’ll have to start this one again.'), [{ label: 'Leave', value: true, kind: 'ghost' }, { label: 'Keep playing', value: false }])) close();
   }
@@ -32,7 +32,7 @@ const App = (() => {
   function nav(tab) { return h('nav', { class: 'tabs', 'aria-label': 'Main' }, TABS.map(([id, e, n]) => h('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, h('span', { class: 'e' }, e || FACES[Store.me().face]), n))); }
   function render() {
     if (Stage.live) return;
-    offs.forEach(f => f && f()); offs = [];
+    Speak.stop(); offs.forEach(f => f && f()); offs = [];
     const here = Route.get(), [name, ...args] = here.split('/'), known = Object.hasOwn(Screens, name) && name !== 'signin' ? name : 'home'; if (known !== name) Route.swap('home');
     document.body.classList.remove('ide-open');
     if (!Sync.user) { root.replaceChildren(h('main', { class: 'page' }, Screens.signin())); shown = 'signin'; return; } // everyone needs an account

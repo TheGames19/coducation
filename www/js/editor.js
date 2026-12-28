@@ -90,7 +90,7 @@ function createBench(opts) {
     job = Runner.run(src, {
       say: v => add(h('p', {}, v)), draw: ops => { drew = true; screen.el.hidden = false; screen.draw(ops); }, beep: hz => Sound.beep(hz),
       ask: (q, reply) => { const f = h('input', { class: 'field', 'aria-label': q || 'Your answer', autocomplete: 'off', placeholder: 'Type your answer' }); const form = h('form', { onsubmit(e) { e.preventDefault(); const v = f.value; form.replaceWith(h('p', { class: 'me-said' }, v || '…')); reply(v); } }, h('p', {}, q), h('div', { class: 'ask-row' }, f, h('button', { class: 'btn small' }, 'OK'))); add(form); f.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); },
-      error: e => { failed = e; finish(); Sound.play('wrong'); if (!blocks) ed.mark(e.line); note.replaceChildren(h('div', { class: 'oops' }, h('b', {}, e.line && !blocks ? `Oops! Look at line ${e.line}` : 'Oops!'), h('p', {}, rich(e.msg)), !blocks && e.raw && !/^(NEED|TOO)_/.test(e.raw) && h('small', {}, `${lang === 'py' ? 'Python' : 'JavaScript'} says: ${e.raw}`))); note.scrollIntoView({ block: 'nearest' }); },
+      error: e => { failed = e; finish(); Sound.play('wrong'); if (!blocks) ed.mark(e.line); note.replaceChildren(h('div', { class: 'oops' }, h('div', { class: 'tell-top' }, h('b', {}, e.line && !blocks ? `Oops! Look at line ${e.line}` : 'Oops!'), Speak.button(`${e.line && !blocks ? `Oops! Look at line ${e.line}.` : 'Oops!'}\n${e.msg}`)), h('p', {}, rich(e.msg)), !blocks && e.raw && !/^(NEED|TOO)_/.test(e.raw) && h('small', {}, `${lang === 'py' ? 'Python' : 'JavaScript'} says: ${e.raw}`))); note.scrollIntoView({ block: 'nearest' }); },
       end: finish,
     }, { lang: real });
     onRun && onRun(ed.value);

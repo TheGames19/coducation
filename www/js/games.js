@@ -81,7 +81,7 @@ const GAMES = {
         if (i >= list.length || !left) return ctx.end({ score, f: score / list.length, text: `You squashed ${plural(score, 'bug')}.` });
         const q = list[i++], box = h('div', { class: 'q-body in' }); ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`);
         ctx.body.replaceChildren(h('h2', { class: 'q' }, 'Where’s the bug?'), box);
-        Quiz.render.bug(q, box, f => { Store.answer(q.key, !!f); if (f) { score++; Sound.play('right'); } else { left--; Sound.play('wrong'); } ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`); const b = h('button', { class: 'btn', onclick: next }, i >= list.length || !left ? 'Finish' : 'Next bug'); box.append(h('p', {}, rich(q.x)), b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); });
+        Quiz.render.bug({ ...q, reveal: true }, box, f => { Store.answer(q.key, !!f); if (f) { score++; Sound.play('right'); } else { left--; Sound.play('wrong'); } ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`); const b = h('button', { class: 'btn', onclick: next }, i >= list.length || !left ? 'Finish' : 'Next bug'); box.append(h('p', {}, rich(q.x)), b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); });
       };
       next();
     },
@@ -97,7 +97,7 @@ const GAMES = {
       function next() {
         if (over) return; const said = f => { tries++; if (f) score++; Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); };
         if (c === 'web') { const q = PagePics.make(last); last = q.name; box.replaceChildren(h('h2', { class: 'q small' }, 'Which picture does this code make?')); PagePics.ask(q, box, said); }
-        else { const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice(q, box, f => { Store.answer(q.key, !!f); said(f); }); }
+        else { const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice({ ...q, reveal: true }, box, f => { Store.answer(q.key, !!f); said(f); }); }
         ctx.body.scrollTop = 0;
       }
       show(); next();

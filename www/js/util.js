@@ -54,7 +54,7 @@ function dialog(title, body, buttons = [{ label: 'OK', value: true }]) {
     const d = h('dialog', { class: 'pop', 'aria-label': title || 'Details' },
       title && h('h2', {}, title), body,
       h('div', { class: 'pop-btns' }, buttons.map(b => h('button', { class: 'btn ' + (b.kind || ''), onclick: () => { d.returnValue = ''; done(b.value); } }, b.label))));
-    const done = v => { resolve(v); d.close(); d.remove(); };
+    const done = v => { resolve(v); d.close(); d.remove(); if (d.querySelector('.say.on')) Speak.stop(); };
     d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
     d.addEventListener('click', e => { if (e.target === d) done(null); });
     document.body.append(d);

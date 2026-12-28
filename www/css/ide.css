@@ -74,3 +74,5 @@ body.ide-open #toasts { top: auto; bottom: 40px; }
   .ide-files, .ide-guide { position: absolute; z-index: 5; top: 0; bottom: 0; width: min(330px, 88vw) !important; box-shadow: 0 0 30px #000; } .ide-files { left: 0; } .ide-guide { right: 0; } .ide-mid > .ide-grip { display: none; }
   .ide-home span, .ide-crumbs { display: none; } .ide-file button, .ide-head button { min-height: 40px; min-width: 38px; } .ide-file > button { opacity: 1 !important; } .split .ide-panes { flex-direction: column; } .split .ide-web { border: 0; border-top: 1px solid var(--edge); } .ide-panel { max-height: 40%; } .ide input { font-size: 16px; }
 }
+
+.ide .tell-top { justify-content: flex-start; } .ide .say { width: 30px; height: 30px; font-size: 14px; background: #2d2d2d; border: 1px solid #4a4a4a; border-radius: 50%; } .ide .say.on { background: #0e639c; }

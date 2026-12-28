@@ -4,12 +4,12 @@ const Q = (() => {
   /** The say block says things. Typed code has output. (Keys use the first wording, so old reviews still work.) */
   const OUTPUT = { js: 'What does this code output?', py: 'What does this code output?' };
   const ready = (w, key, lang = 'js') => {
-    const base = { q: w.run ? OUTPUT[w.lang || lang] || w.q : w.q, run: w.run, c: w.c, lang: w.lang || lang, x: w.x, key: key || keyOf(w), must: true };
+    const base = { q: w.run ? OUTPUT[w.lang || lang] || w.q : w.q, run: w.run, c: w.c, lang: w.lang || lang, x: w.x, hint: w.h, key: key || keyOf(w), must: true };
     if (w.t === 'bug') return { ...base, type: 'bug', line: w.line, fix: w.fix };
     if (w.t === 'order') return { ...base, type: 'order', items: w.i.map(label => ({ label })) };
     return { ...base, type: 'choice', options: shuffle(w.o.map((label, i) => ({ label, right: i === 0 }))) };
   };
-  const gen = name => ready(GENS[name](), 'g|' + name, genLang[name]);
+  const gen = name => ready({ ...GENS[name](), h: window.GEN_HINTS[name] }, 'g|' + name, genLang[name]);
   const byKey = {}, genLang = {}; UNITS.forEach(u => u.lessons.forEach(l => l.gens.forEach(g => { genLang[g] = u.course; }))); COURSES.forEach(c => c.bugs.forEach(g => { genLang[g] = c.id; }));
   UNITS.forEach(u => { u.lessons.forEach(l => { l.quiz.forEach(w => { byKey[keyOf(w)] = () => ready(w, null, u.course); }); l.gens.forEach(g => { byKey['g|' + g] = () => gen(g); }); }); u.boss.forEach(w => { byKey[keyOf(w)] = () => ready(w, null, u.course); }); });
   const weakest = list => shuffle(list).sort((a, b) => Store.box(a.key) - Store.box(b.key));

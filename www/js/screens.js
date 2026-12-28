@@ -100,7 +100,7 @@ const Screens = {
   lesson(page, id, n) {
     const u = unitById(id), i = Number(n), l = UNITS[u] && UNITS[u].lessons[i]; if (!l || !lessonOpen(u, i)) return null; const stars = lessonStars(u, i);
     const steps = [
-      { e: '📖', n: 'Learn', d: `${l.cards.length} short cards with code to try`, ok: has2(lessonKey(u, i) + ':L'), go: () => startLearn(u, i) },
+      { e: '📖', n: 'Learn', d: `See how it works, with ${l.cards.length} programs to try`, ok: has2(lessonKey(u, i) + ':L'), go: () => startLearn(u, i) },
       { e: UNITS[u].course === 'blocks' ? '🧱' : '⌨️', n: 'Code', d: `${l.tasks.length} challenges to solve`, ok: coded(u, i), go: () => startCode(u, i) },
       { e: '⭐', n: 'Quiz', d: stars ? 'Play again for more stars' : 'Show what you know', ok: stars, go: () => startQuiz(u, i) },
     ], now = steps.findIndex(x => !x.ok);
@@ -158,6 +158,7 @@ const Screens = {
       h('section', { class: 'card' }, h('h2', {}, 'Your coder'), name, facePicker(me.face, f => { Store.edit(Store.me().name, f); App.chrome(); })),
       levelCard(),
       h('section', { class: 'card' }, h('h2', {}, 'Look and sound'), themeRow, h('div', { class: 'line' }, h('span', {}, 'Sounds'), snd)),
+      readCard(),
       accountCard(page),
       h('section', { class: 'card' }, h('h2', {}, 'Players on this device'), Store.alive().map(p => h('div', { class: 'line' }, h('span', {}, `${FACES[p.face]} ${p.name}`), p.id === me.id ? h('span', { class: 'pill' }, 'Playing') : h('button', { class: 'btn small ghost', onclick: () => { Store.switchTo(p.id); App.go('home'); } }, 'Switch'))),
         h('div', { class: 'row wrap' }, h('button', { class: 'btn small', onclick: () => App.go('welcome') }, 'Add a player'), h('button', { class: 'btn small danger', async onclick() {
@@ -167,6 +168,15 @@ const Screens = {
 };
 
 /** Asks, then deletes a program and anything it saved. before: runs first, once they say yes. */
+/** How things are read aloud. Kept on this device, because every device has other voices. */
+function readCard() {
+  if (!Speak.ok) return null;
+  const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(Speak.on), 'aria-label': 'Read everything by itself', onclick() { Speak.on = !Speak.on; this.setAttribute('aria-checked', Speak.on); Sound.play('pop'); } });
+  const speed = h('div', { class: 'seg', role: 'group', 'aria-label': 'Reading speed' }), drawSpeed = () => speed.replaceChildren(...['slow', 'normal', 'fast'].map(k => h('button', { 'aria-pressed': String(Speak.rate === k), onclick() { Speak.rate = k; drawSpeed(); } }, k[0].toUpperCase() + k.slice(1)))); drawSpeed();
+  const box = h('div', {}), drawVoices = () => { const l = Speak.voices(); box.replaceChildren(l.length > 1 ? h('label', { class: 'line' }, h('span', {}, 'Voice'), h('select', { class: 'field', onchange() { Speak.voice = this.value; Speak.say('Hi! I’m Bitsy. How do I sound?'); } }, h('option', { value: '' }, 'Best one'), l.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === Speak.voice }, v.name.replace(/^Microsoft |^Google /, '') + (v.localService ? '' : ' (needs internet)'))))) : ''); }; drawVoices();
+  speechSynthesis.onvoiceschanged = drawVoices; // some browsers only know their voices after a moment
+  return h('section', { class: 'card' }, h('h2', {}, 'Read aloud'), h('p', { class: 'hint' }, 'Tap 🔊 next to a card, a question or a hint to hear it.'), h('div', { class: 'line' }, h('span', {}, 'Read everything by itself'), sw), speed, box, h('p', { class: 'hint' }, /Edg\//.test(navigator.userAgent) ? 'The voices marked “natural” sound the most like a person.' : 'Sounds like a robot? Microsoft Edge has free voices that sound like real people.'), h('div', { class: 'line' }, h('span', {}, 'Try it'), Speak.button('Hi! I’m Bitsy. Let’s write some code together.')));
+}
 async function askDelete(id, name, before) {
   if (!(await dialog(`Delete ${name}?`, h('p', {}, 'This deletes the program for good, on all your devices.'), [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, kind: 'danger' }]))) return false;
   if (before) before(); Store.dropProgram(id); Store.write(`appdata:${Store.me().id}:${id}`, null); return true;

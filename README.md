@@ -22,7 +22,7 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 
 Web Apps opens after the final bosses of JavaScript and HTML + CSS.
 
-Each unit has 4 or 5 lessons (cards, 2 challenges, a quiz), a project and a boss quiz. New players take a short starting quiz that finds their level in a course.
+Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question only says it was wrong. It comes back at the end with a hint. New players take a short starting quiz that finds their level in a course.
 
 Every unit also has two treasure chests. Each one holds a pack of 3 **Wonder Cards**: true facts with a rarity. There are 111 to collect, and a quiz on the ones you own.
 
@@ -36,6 +36,8 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
   - `js/blocks.js`: the blocks, and how they turn into code.
   - `js/runner.js`: runs JavaScript and Python in a sandbox. `js/webrun.js` does the same for web pages, and `js/apprun.js` for apps with many files.
   - `js/ide.js`: the IDE. `js/suggest.js` is its autofill, and `js/data/ide-projects.js` has the guided projects.
+  - `js/data/explain-*.js`: the longer explanations for every lesson, and a hint for every quiz question.
+  - `js/speak.js`: reads cards, questions and hints aloud with the browser's voices, and picks the most natural one. Those are online, so the browser sends them the words.
   - `js/data/wonders.js`: the Wonder Cards. `js/wonders.js` has the chests, packs and card quiz.
   - `js/pagepics.js`: the picture questions in Output Rush for HTML + CSS.
   - `js/admin.js`: the admin's testing tools.

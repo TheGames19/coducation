@@ -99,6 +99,7 @@ button:disabled { cursor: default; }
 .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 28px; }
 .tile { background: var(--card); border-radius: 26px; padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; transition: transform .12s; } .tile b { font-size: 1.12rem; } .tile small { font-family: Nunito, sans-serif; color: var(--ink2); }
 .tile.main { grid-column: 1/-1; background: var(--blue); color: var(--on-blue); box-shadow: 0 6px 0 var(--deep); } .tile.main small { color: inherit; font-size: 1rem; } .tile.main b { font-size: 1.4rem; }
+.ide-tile { width: 100%; margin-bottom: 28px; }
 @media (max-width: 799px) { .tile:last-child:nth-child(even) { grid-column: 1/-1; } }
 .tile:hover, .region:hover, .game:hover:not(:disabled), .step:hover { transform: translateY(-3px); } .tile:active, .region:active, .game:active, .step:active { transform: translateY(3px); }
 .regions, .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
@@ -308,3 +309,12 @@ code.in { background: var(--soft); border-radius: 8px; padding: 1px 6px; font-si
 /* admin */
 .admin-pill { cursor: pointer; white-space: pre; } @media (max-width: 480px) { .admin-pill span { display: none; } } .admin-num { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 8px; } .admin-num label { flex: 1; font-weight: 700; } .admin-num .field { margin: 4px 0 0; min-height: 46px; } .admin-course { border-top: 2px solid var(--line); padding: 8px 0; } .admin-course summary { cursor: pointer; min-height: 44px; padding-top: 10px; font: 600 1.1rem var(--head); } .admin-unit { padding: 8px 0; } .admin-unit .chips { margin: 6px 0; } .admin .opt.chip { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .node.chest.ready, .chest-big, .chest-big .pack, .pack-big, .pack-big.rip, .wcard.turn { animation: none !important; } .chest-big.open .pack { transform: translateY(-46px); } }
+
+/* read aloud, longer explanations and quiz hints */
+.say { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: 1.15rem; line-height: 1; background: var(--soft); border: 2px solid var(--line); transition: transform .1s; } .say:hover { border-color: var(--blue); } .say:active { transform: scale(.92); } .say.on { background: var(--blue); border-color: var(--deep); }
+.tell-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .tell-top > :first-child { margin: 0; min-width: 0; } .tell-top h2:focus { outline: none; }
+.how-it p { font-size: 1.05rem; } .tell h3 { margin: 16px 0 6px; } .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .ticks + p { margin: 16px 0 0; } .ticks li { padding-left: 32px; position: relative; font-size: 1.08rem; } .ticks li::before { content: '✓'; position: absolute; left: 4px; color: var(--good); font-weight: 800; }
+.q-top { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 14px; } .q-top .q { margin: 0; min-width: 0; } .q-top .q:focus { outline: none; }
+.q-hint { display: flex; align-items: center; gap: 12px; max-width: 680px; margin: 0 auto 14px; text-align: left; } .q-hint p { flex: 1; margin: 0; }
+.opt.gone, .bug-line.gone { opacity: .4; text-decoration: line-through; box-shadow: none; }
+.daily > .say { margin-left: auto; } .me select.field { width: auto; max-width: 60%; margin: 0; }

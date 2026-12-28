@@ -1,5 +1,7 @@
 // Handy lookups over the units, plus questions that are new every time.
 const UNITS = window.UNITS; UNITS.forEach(u => { u.course = u.course || 'js'; });
+// The longer explanations and the quiz hints live in data/explain-*.js, in the same order as the lessons.
+UNITS.forEach(u => { const e = window.EXPLAIN[u.id]; u.lessons.forEach((l, i) => { const hints = ([l.about, l.more, l.recap] = e.lessons[i], e.lessons[i][3]); l.quiz.forEach((w, k) => { w.h = hints[k]; }); }); u.boss.forEach((w, k) => { w.h = e.boss[k]; }); });
 const unitAt = u => UNITS[u];
 const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 /** Makes three different wrong answers, none equal to the right one. */
