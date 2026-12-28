@@ -60,6 +60,8 @@ const Store = (() => {
 
   return {
     read, write, today, me, alive, level, streak, answer, due, box, save, newId, programs, program, saveProgram, dropProgram,
+    /** Swaps this player for a changed copy. Saved progress only ever goes up when devices sync, so this is how the admin page takes some away. */
+    rework(change) { const old = me(), p = Merge.clean({ ...JSON.parse(JSON.stringify(old)), id: newId(), edited: Date.now() }); change(p, device); profiles[p.id] = Merge.clean(p); profiles[old.id] = { id: old.id, gone: 1 }; currentId = p.id; write('current', p.id); save(); },
     /** Where they start in a course, from 1. 0 means they haven't started it. */
     place: c => (me().place[c] || [0])[0],
     setPlace(c, n) { me().place[c] = [n, Date.now()]; write('course', c); save(); },
@@ -114,13 +116,15 @@ const lessonDone = (u, i) => coded(u, i) && lessonStars(u, i) > 0;
 const built = u => has2(UNITS[u].id + ':P');
 const bossDone = u => Store.stars(UNITS[u].id, 'boss') > 0;
 const lessonsLeft = u => UNITS[u].lessons.filter((_, i) => !lessonDone(u, i)).length;
-const started = u => Store.place(UNITS[u].course) > 0;
+/** The admin account opens everything, unless it's switched off on the admin page to see what players see. */
+const openAll = () => Sync.admin && Store.read('adminOpen', true);
+const started = u => openAll() || courseOpen(UNITS[u].course) && Store.place(UNITS[u].course) > 0;
 /** The starting quiz showed they know this one already. */
 const known = u => posOf(u) < Store.place(UNITS[u].course) - 1;
 /** Open: a course's first unit, everything up to where the starting quiz put them, and whatever follows a beaten boss. */
-const unitOpen = u => started(u) && (posOf(u) === 0 || posOf(u) < Store.place(UNITS[u].course) || bossDone(u - 1));
-const lessonOpen = (u, i) => unitOpen(u) && (i === 0 || lessonDone(u, i) || lessonDone(u, i - 1) || known(u) || bossDone(u));
-const buildOpen = u => unitOpen(u) && (!lessonsLeft(u) || known(u) || bossDone(u));
+const unitOpen = u => started(u) && (openAll() || posOf(u) === 0 || posOf(u) < Store.place(UNITS[u].course) || bossDone(u - 1));
+const lessonOpen = (u, i) => unitOpen(u) && (openAll() || i === 0 || lessonDone(u, i) || lessonDone(u, i - 1) || known(u) || bossDone(u));
+const buildOpen = u => unitOpen(u) && (openAll() || !lessonsLeft(u) || known(u) || bossDone(u));
 const bossCount = () => UNITS.filter((_, u) => bossDone(u)).length;
 const lessonCount = c => UNITS.reduce((n, x, u) => n + (c && x.course !== c ? 0 : x.lessons.length - lessonsLeft(u)), 0);
 const lessonTotal = c => UNITS.reduce((n, x) => n + (c && x.course !== c ? 0 : x.lessons.length), 0);
@@ -149,6 +153,9 @@ const BADGES = [
   { id: 'rush15', e: '⚡', n: 'Quick Thinker', d: 'Get 15 right in one Output Rush', ok: () => Store.best('rush') >= 15 },
   { id: 'wonder8', e: '✨', n: 'Curious Mind', d: 'Collect 8 Wonder Cards', ok: () => wondersFound() >= 8 },
   { id: 'wonderall', e: '🔮', n: 'Know-It-All', d: 'Collect every Wonder Card', ok: () => wondersFound() >= WONDERS.length },
+  { id: 'packs10', e: '🗝️', n: 'Treasure Hunter', d: 'Open 10 card packs', ok: () => Store.count('opened') >= 10 },
+  { id: 'legend', e: '🌟', n: 'Legendary!', d: 'Find a legendary Wonder Card', ok: () => WONDERS.some(w => w.r === 4 && owned(w)) },
+  { id: 'cards10', e: '🃏', n: 'Card Expert', d: 'Get 10 out of 10 in a card quiz', ok: () => Store.count('cards10') > 0 },
   { id: 'review', e: '🧠', n: 'Memory Keeper', d: 'Finish 5 reviews', ok: () => Store.count('reviews') >= 5 },
 ];
 function checkBadges() {

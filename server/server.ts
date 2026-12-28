@@ -9,6 +9,7 @@ import { BaseController } from './controller/base.controller';
 import { UserHeaderKey } from '../model/user.model';
 import { Database, DatabaseConnection } from './database/database';
 import { signingKeyProblem } from './lib/session';
+import { AuthService } from './service/auth.service';
 
 // This file runs from server/dist/server/, so the site is three folders up.
 const WWW = process.env.WWW_PATH || path.resolve(__dirname, '../../../www');
@@ -63,6 +64,7 @@ export class Server {
         const db = Database.getMongo();
         await db.collection('user_auth').createIndex({ username: 1 }, { unique: true });
         await db.collection('user_saves').createIndex({ authOid: 1 }, { unique: true });
+        await (<AuthService>Injector.get(AuthService)).setUpAdmin(Config.ADMIN_PASSWORD).then(line => console.log(line), err => console.error('The admin account couldn’t be set up:', err.message));
         this.initRoutes();
         this.ready = true;
         this.setReady();

@@ -6,7 +6,7 @@ const IDE_NAME = /^(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.(html|css|js|json|md|txt)$/
 const IDE_BLANK = { 'index.html': DOC('My App', '  <link rel="stylesheet" href="css/style.css">\n  <script type="module" src="js/main.js"></script>\n', '  <h1>My app</h1>'), 'css/style.css': 'body {\n  font-family: system-ui, sans-serif;\n}\n', 'js/main.js': '' };
 const ideHidden = n => /(^|\/)\./.test(n), ideKey = (p, i) => `ide:${p.id}:${i}`;
 const ideDone = p => p.steps.filter((_, i) => has2(ideKey(p, i))).length;
-const ideOpen = () => courseDone('apps') || has2('ide:ok') || IDE_PROJECTS.some(p => ideDone(p));
+const ideOpen = () => openAll() || courseDone('apps') || has2('ide:ok') || IDE_PROJECTS.some(p => ideDone(p));
 BADGES.push({ id: 'ide1', e: '💻', n: 'Pro Tools', d: 'Finish a project in the Coducation IDE', ok: () => IDE_PROJECTS.some(p => ideDone(p) === p.steps.length) }, { id: 'ideall', e: '🏛️', n: 'Software Engineer', d: 'Finish every project in the Coducation IDE', ok: () => IDE_PROJECTS.every(p => ideDone(p) === p.steps.length) });
 
 Screens.ide = (page, id) => (!ideOpen() ? ideGate() : id ? ideWork(page, id) : ideStart());

@@ -13,6 +13,10 @@ const bcrypt = require('bcrypt');
 // confirm it first, and several accounts may share one (brothers and sisters).
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 const EMAIL = /^[^\s@<>"',;:()[\]\\]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+/** The test account. Nobody can sign up with this name, or one that looks like it (admin_user). */
+const ADMIN = 'adminuser';
+const reserved = (name: string) => name.toLowerCase().replace(/[-_]/g, '') === ADMIN;
+const TAKEN = 'That username is not available. Try another one!';
 const BAD_EMAIL = 'That email doesn’t look right. Check it, or leave it empty.';
 
 @Injectable()
@@ -47,6 +51,7 @@ export class AuthService extends BaseService {
         if (typeof username !== 'string' || !USERNAME.test(username)) {
             return new ApiResponse(false, null, 'Usernames use 3 to 20 letters, numbers, - or _.');
         }
+        if (reserved(username)) return new ApiResponse(false, null, TAKEN);
         const problem = this.passwordProblem(password);
         if (problem) return new ApiResponse(false, null, problem);
         if ((password as string).toLowerCase().includes(username.toLowerCase())) {
@@ -55,7 +60,7 @@ export class AuthService extends BaseService {
         const recovery = this.cleanEmail(email);
         if (recovery === null) return new ApiResponse(false, null, BAD_EMAIL);
         if (await this.authRepository.getByUsername(username)) {
-            return new ApiResponse(false, null, 'That username is taken. Try another one!');
+            return new ApiResponse(false, null, TAKEN);
         }
         const hash = await bcrypt.hash(password, this.saltRounds);
         try {
@@ -68,7 +73,7 @@ export class AuthService extends BaseService {
         }
         catch (err) {
             // Two people picked the same name at the same moment (unique index).
-            if (err && err.code === 11000) return new ApiResponse(false, null, 'That username is taken. Try another one!');
+            if (err && err.code === 11000) return new ApiResponse(false, null, TAKEN);
             throw err;
         }
     }
@@ -86,6 +91,7 @@ export class AuthService extends BaseService {
     async changePassword(username: string, password: unknown, newPassword: unknown): Promise<ApiResponse<null>> {
         const check = await this.login(username, password);
         if (!check.success) return new ApiResponse(false, null, 'Your old password isn’t right.');
+        if (check.data.admin) return new ApiResponse(false, null, 'The admin password is set on the server.');
         const problem = this.passwordProblem(newPassword);
         if (problem) return new ApiResponse(false, null, problem);
         const auth = await this.authRepository.getByUsernameWithCredentials(username);
@@ -104,6 +110,31 @@ export class AuthService extends BaseService {
         auth.email = recovery;
         await this.authRepository.update(auth);
         return new ApiResponse(true, { email: AuthService.maskEmail(recovery) });
+    }
+
+    /**
+     * Makes the admin account, or gives it the server's current admin password. Runs at every start.
+     * The admin can open everything in the app and change their own progress. They can't see other accounts.
+     * Returns a line for the log (never the password).
+     */
+    async setUpAdmin(password: string): Promise<string> {
+        if (!password) return 'No admin password is set, so there is no admin sign-in.';
+        const problem = this.passwordProblem(password);
+        if (problem) return 'The admin password can’t be used. ' + problem;
+        let auth = await this.authRepository.getByUsernameWithCredentials(ADMIN);
+        if (auth && !auth.admin) {
+            // Someone got the name before it was reserved. They keep their account and progress under another name.
+            auth.username = 'player-' + String(auth.oid).slice(-8);
+            await this.authRepository.update(auth);
+            console.log(`An older account named ${ADMIN} is now called ${auth.username}.`);
+            auth = null;
+        }
+        if (auth && await bcrypt.compare(password, auth.password)) return 'Admin account ready.';
+        if (!auth) auth = new UserAuth(ADMIN, '', Common.uniqueId());
+        auth.admin = true;
+        auth.password = await bcrypt.hash(password, this.saltRounds);
+        await this.authRepository.update(auth);
+        return 'Admin account ready, with a new password.';
     }
 
     exists(username: string) {

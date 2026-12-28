@@ -12,7 +12,7 @@ function h(tag, attrs, ...kids) {
     else if (k === 'style') el.style.cssText = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat(3).filter(x => x != null && x !== false));
+  el.append(...kids.flat(4).filter(x => x != null && x !== false));
   return el;
 }
 function s(tag, attrs, ...kids) {

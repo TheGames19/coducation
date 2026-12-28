@@ -57,6 +57,7 @@ export class APIController extends BaseController {
 		if (!this.mayTry(req, username)) return this.slowDown(res);
 		const check = await this.authService.login(username, req.body.password);
 		if (!check.success) return this.sendError(res, 'That password isn’t right.');
+		if (check.data.admin) return this.sendError(res, 'The admin account can’t be deleted here.');
 		await this.saveService.remove(check.data.oid);
 		await this.authService.remove(check.data.oid);
 		res.send(new ApiResponse(true, null));
@@ -77,13 +78,13 @@ export class APIController extends BaseController {
 	async me(req: Request, res: Response) {
 		const { oid, username } = req.session.user, user = await this.authService.exists(username);
 		if (!user || user.oid !== oid) return this.unauthorizedAccess(res);
-		this.sendSuccess(res, { username, email: AuthService.maskEmail(user.email) });
+		this.sendSuccess(res, { username, email: AuthService.maskEmail(user.email), ...(user.admin && { admin: true }) });
 	}
 
 	private finishSignIn(req: Request, res: Response, result: ApiResponse<UserAuth>) {
 		if (!result.success) return void res.send(result);
 		req.session.start(result.data);
-		this.sendSuccess(res, { username: result.data.username, token: result.data.token });
+		this.sendSuccess(res, { username: result.data.username, token: result.data.token, ...(result.data.admin && { admin: true }) });
 	}
 
 	private mayTry(req: Request, username: string) {

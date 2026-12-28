@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 const { MongoClient } = require('mongodb');
 const path = require('path');
 const DB = 'coducation_test', PORT = Number(process.env.TEST_PORT) || 8397, URL_ = `http://127.0.0.1:${PORT}`;
+const ADMIN_PW = 'made-up-for-this-test';
 let failed = 0;
 const ok = (name, pass, extra) => { console.log(pass ? 'ok   ' : 'FAIL ', name, pass ? '' : JSON.stringify(extra)); if (!pass) failed++; };
 const call = async (p, body, token) => {
@@ -19,7 +20,9 @@ const prof = (id, o) => ({ [id]: { id, name: 'Ada', face: 1, edited: 5, xp: {}, 
   const mongo = await new MongoClient('mongodb://127.0.0.1:27017').connect();
   await mongo.db(DB).dropDatabase();
   const root = path.join(__dirname, '..');
-  const srv = spawn(process.execPath, ['--env-file=config/secrets.env', 'dist/server/app.js'], { cwd: root, env: { ...process.env, PORT, MONGO_DB: DB, BCRYPT_SALT_ROUNDS: 4 } });
+  // Someone had the admin's name before it was reserved.
+  await mongo.db(DB).collection('user_auth').insertOne({ oid: '64b000000000000000000001', username: 'adminuser', password: 'x', tenantId: 't1' });
+  const srv = spawn(process.execPath, ['--env-file=config/secrets.env', 'dist/server/app.js'], { cwd: root, env: { ...process.env, PORT, MONGO_DB: DB, BCRYPT_SALT_ROUNDS: 4, ADMIN_PASSWORD: ADMIN_PW } });
   let log = ''; srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
   try {
     for (let i = 0; i < 60; i++) { try { if ((await (await fetch(URL_ + '/api/health')).json()).ready) break; } catch {} await new Promise(r => setTimeout(r, 150)); }
@@ -54,6 +57,17 @@ const prof = (id, o) => ({ [id]: { id, name: 'Ada', face: 1, edited: 5, xp: {}, 
     await call('sync', { profiles: { abcdef2: { id: 'abcdef2', gone: 1 } } }, a);
     r = await call('sync', { profiles: prof('abcdef2', {}) }, a); ok('deleted player stays deleted', r.data.profiles.abcdef2.gone === 1, r);
 
+    r = await call('auth/create', { username: 'STAR_fox', password: 'purplefrog8' }); ok('same name in other letters: refused', !r.success && /not available/.test(r.msg), r);
+    for (const n of ['AdminUser', 'adminuser', 'Admin_User']) { r = await call('auth/create', { username: n, password: 'purplefrog8' }); ok(n + ' is not available', !r.success && /not available/.test(r.msg), r); }
+    r = await call('auth', { username: 'AdminUser', password: ADMIN_PW }); const ad = r.data?.token; ok('admin signs in', r.success && r.data.admin === true, r);
+    ok('admin: a wrong password is refused', !(await call('auth', { username: 'AdminUser', password: 'purplefrog8' })).success);
+    ok('admin: still admin later', (await call('auth/me', {}, ad)).data?.admin === true);
+    ok('admin: saves like anyone', (await call('sync', { profiles: prof('admin01', {}) }, ad)).success);
+    ok('admin: password and account can’t be changed in the app', !(await call('auth/password', { password: ADMIN_PW, newPassword: 'newpassword1' }, ad)).success && !(await call('auth/delete', { password: ADMIN_PW }, ad)).success && (await call('auth', { username: 'adminuser', password: ADMIN_PW })).success);
+    ok('admin: the older account kept its place under a new name', !!(await mongo.db(DB).collection('user_auth').findOne({ oid: '64b000000000000000000001', username: 'player-00000001', admin: { $exists: false } })));
+    r = await call('auth', { username: 'star_fox', password: 'bluewhale77' }); ok('nobody else is admin', r.success && !r.data.admin && !(await call('auth/me', {}, a)).data.admin, r);
+    r = await call('sync', { profiles: {}, admin: true }, a); ok('asking to be admin does nothing', !(await call('auth/me', {}, a)).data.admin);
+    r = await call('auth/create', { username: 'sneaky', password: 'purplefrog8', admin: true }); ok('signing up as admin does nothing', r.success && !r.data.admin && !(await call('auth/me', {}, r.data.token)).data.admin, r); await call('auth/delete', { password: 'purplefrog8' }, r.data.token);
     r = await call('auth/create', { username: 'other_kid', password: 'greenturtle5' }); const b = r.data.token;
     r = await call('sync', { profiles: {} }, b); ok('accounts can’t see each other', Object.keys(r.data.profiles).length === 0, r);
 
@@ -82,7 +96,7 @@ const prof = (id, o) => ({ [id]: { id, name: 'Ada', face: 1, edited: 5, xp: {}, 
     ok('delete needs password', !(await call('auth/delete', { password: 'nope' }, a)).success);
     ok('delete works', (await call('auth/delete', { password: 'newpassword1' }, a)).success);
     const db = mongo.db(DB);
-    ok('only the other account is left', await db.collection('user_auth').countDocuments() === 1 && await db.collection('user_saves').countDocuments() === 1);
+    ok('only the other accounts are left', await db.collection('user_auth').countDocuments() === 3 && await db.collection('user_saves').countDocuments() === 2);
     ok('deleted account can’t save', (await call('sync', { profiles: prof('abcdef1', {}) }, a)).status === 401);
     let last; for (let i = 0; i < 12; i++) last = await call('auth', { username: 'other_kid', password: 'guess' + i });
     ok('password guessing is slowed', last.status === 429, last);

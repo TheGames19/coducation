@@ -16,7 +16,7 @@ services:
         value: release
       # The site allowed to call the API (no path, no trailing slash).
       - key: ALLOWED_ORIGINS
-        value: https://jet-jimoh.github.io
+        value: https://thegames19.github.io
       # Render sits behind Cloudflare, which puts the visitor's real address here.
       # Without it, everyone would share one limit on sign-in tries.
       - key: CLIENT_IP_HEADER
@@ -29,6 +29,10 @@ services:
       - key: MONGO_USER
         sync: false
       - key: MONGO_PASSWORD
+        sync: false
+      # Password for AdminUser, the account for testing. Leave it empty for no admin.
+      # Use a different one from the adminpassword.txt on your computer.
+      - key: ADMIN_PASSWORD
         sync: false
       # From server/config/hosting-secrets.env (run: npm --prefix server run secrets -- --hosting)
       - key: APP_API_SECRET

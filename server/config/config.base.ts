@@ -8,6 +8,9 @@ export class BaseConfig {
 
     static APP_API_SECRET = '';
 
+    /** Password for the admin (testing) account. Empty = no admin. Never log it. */
+    static ADMIN_PASSWORD = '';
+
     static MONGO_CONNECTIONS = {
         APP: { ip: '127.0.0.1:27017', db: 'coducation', user: '', password: '' },
         AUDIT: { ip: '127.0.0.1:27017', db: 'coducation', user: '', password: '' },

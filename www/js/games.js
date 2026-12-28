@@ -2,8 +2,14 @@
 // f is 0..1, how well it went; it decides the XP. Questions come from units the player has opened.
 const seenUnits = () => { const l = [...UNITS.keys()].filter(unitOpen); return l.length ? l : [0]; }, seenLessons = () => seenUnits().flatMap(u => UNITS[u].lessons);
 /** Languages with typed code that they've started. Bug Hunt needs one. */
-const typedCourses = () => COURSES.filter(c => c.bugs.length && Store.place(c.id));
+const typedCourses = () => COURSES.filter(c => c.bugs.length && started(unitsOf(c.id)[0]));
 const gameOpen = id => id !== 'bugs' || typedCourses().length > 0;
+/** Fresh questions for Output Rush, from the units they've opened in one course. Web Apps uses JavaScript, plus what that course adds to it. */
+function rushGens(course) {
+  const from = c => { const us = unitsOf(c), open = us.filter(unitOpen); return (open.length ? open : us.slice(0, 1)).flatMap(u => UNITS[u].lessons.flatMap(l => l.gens)); };
+  const list = course === 'apps' ? [...from('js'), ...from('apps').filter(g => /^app(State|Trim|Not|Json|Save)$/.test(g))] : from(course);
+  return [...new Set(list)].filter(g => !/Bug|Spell|quoteFix|where|direction/.test(g));
+}
 const hearts = n => '💙'.repeat(n) + '🤍'.repeat(3 - n);
 /** Turns robot tiles into moves. Returns null if the Repeats aren't closed properly. */
 function robotMoves(tiles) {
@@ -81,14 +87,19 @@ const GAMES = {
     },
   },
   rush: {
-    name: 'Output Rush', e: '⚡', how: 'What does the code output? Answer as many as you can in 60 seconds.',
+    name: 'Output Rush', e: '⚡', get how() { const c = courseById(Store.course); return c.id === 'web' ? 'HTML + CSS: read the code, then tap the picture it makes. How many can you get in 60 seconds?' : `${c.id === 'apps' ? 'JavaScript' : c.n}: what does the code output? Answer as many as you can in 60 seconds.`; },
     play(ctx) {
-      const names = [...new Set(seenLessons().flatMap(l => l.gens))].filter(g => !/Bug|Spell|quoteFix|where|direction/.test(g)); let score = 0, tries = 0, t = 60, wait = 0, over = false;
+      const c = Store.course, names = c === 'web' ? [] : rushGens(c); let score = 0, tries = 0, t = 60, wait = 0, over = false, last = null;
       const bar = h('i', { class: 'go', style: 'animation-duration:60s' }), box = h('div', { class: 'q-body' }); ctx.body.append(h('div', { class: 'timer' }, bar), box);
       const show = () => ctx.status(`${t}s · ${score} right`), clock = setInterval(() => { t--; show(); if (t <= 0) end(); }, 1000);
       ctx.cleanup(() => { clearInterval(clock); clearTimeout(wait); });
       function end() { if (over) return; over = true; clearInterval(clock); clearTimeout(wait); ctx.end({ score, f: Math.min(1, score / 12), text: `${score} right out of ${tries}.` }); }
-      function next() { if (over) return; const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice(q, box, f => { tries++; Store.answer(q.key, !!f); if (f) score++; Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); }); }
+      function next() {
+        if (over) return; const said = f => { tries++; if (f) score++; Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); };
+        if (c === 'web') { const q = PagePics.make(last); last = q.name; box.replaceChildren(h('h2', { class: 'q small' }, 'Which picture does this code make?')); PagePics.ask(q, box, said); }
+        else { const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice(q, box, f => { Store.answer(q.key, !!f); said(f); }); }
+        ctx.body.scrollTop = 0;
+      }
       show(); next();
     },
   },

@@ -4,4 +4,4 @@ server/config/secrets.env
 server/config/hosting-secrets.env
 *.pem
 .env
-password.txt
+adminpassword.txt

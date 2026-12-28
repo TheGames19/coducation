@@ -28,7 +28,7 @@ const App = (() => {
   const root = document.getElementById('app'); let offs = [], shown = '';
   const TABS = [['home', '🏠', 'Home'], ['learn', '🚀', 'Learn'], ['build', '🛠️', 'Build'], ['games', '🎮', 'Games'], ['trophies', '🏆', 'Trophies'], ['me', null, 'You']];
   const go = to => { if (Route.get() === to) render(); else Route.go(to); };
-  function topbar() { const l = Store.level(); return h('header', { class: 'topbar' }, h('button', { class: 'logo', onclick: () => go('home') }, bitsy('happy'), h('span', {}, 'Coducation', h('small', {}, TAGLINE))), h('div', { class: 'stats' }, h('span', { class: 'pill', title: 'Days in a row' }, `🔥 ${Store.streak()}`), h('span', { class: 'pill lvl', title: `${l.xp} XP` }, `Level ${l.n}`, h('i', { style: `width:${(l.xp - l.from) / (l.to - l.from) * 100}%` })))); }
+  function topbar() { const l = Store.level(); return h('header', { class: 'topbar' }, h('button', { class: 'logo', onclick: () => go('home') }, bitsy('happy'), h('span', {}, 'Coducation', h('small', {}, TAGLINE))), h('div', { class: 'stats' }, Sync.admin && h('button', { class: 'pill admin-pill', 'aria-label': 'Admin', onclick: () => go('admin') }, '🔧', h('span', {}, ' Admin')), h('span', { class: 'pill', title: 'Days in a row' }, `🔥 ${Store.streak()}`), h('span', { class: 'pill lvl', title: `${l.xp} XP` }, `Level ${l.n}`, h('i', { style: `width:${(l.xp - l.from) / (l.to - l.from) * 100}%` })))); }
   function nav(tab) { return h('nav', { class: 'tabs', 'aria-label': 'Main' }, TABS.map(([id, e, n]) => h('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, h('span', { class: 'e' }, e || FACES[Store.me().face]), n))); }
   function render() {
     if (Stage.live) return;
@@ -37,11 +37,11 @@ const App = (() => {
     document.body.classList.remove('ide-open');
     if (!Sync.user) { root.replaceChildren(h('main', { class: 'page' }, Screens.signin())); shown = 'signin'; return; } // everyone needs an account
     if (!Store.me() || known === 'welcome') { root.replaceChildren(h('main', { class: 'page' }, Screens.welcome())); shown = 'welcome'; return; }
-    if (!Store.placed.length && known !== 'level') { root.replaceChildren(h('main', { class: 'page' }, Screens.level())); shown = 'level'; return; } // the starting quiz comes first
+    if (!Store.placed.length && !openAll() && known !== 'level') { root.replaceChildren(h('main', { class: 'page' }, Screens.level())); shown = 'level'; return; } // the starting quiz comes first
     const after = [], page = { after: f => after.push(f), fresh: shown !== here };
     const el = Screens[known](page, ...args);
     if (!el) return go('home');
-    const tab = ['unit', 'lesson'].includes(known) ? 'learn' : ['review', 'wonders'].includes(known) ? 'home' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown === here ? scrollY : 0;
+    const tab = ['unit', 'lesson'].includes(known) ? 'learn' : ['review', 'wonders', 'admin'].includes(known) ? 'home' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown === here ? scrollY : 0;
     if (known === 'ide') { document.body.classList.add('ide-open'); root.replaceChildren(el); } // the IDE fills the screen
     else root.replaceChildren(topbar(), nav(tab), h('main', { class: 'page' }, el));
     shown = here;

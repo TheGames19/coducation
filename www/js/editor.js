@@ -2,7 +2,7 @@
 // Each language's colors. Groups: comment, string, number, keyword, built-in name.
 const CODE_LANGS = {
   js: /(\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(\d+(?:\.\d+)?)\b|\b(let|const|if|else|for|while|of|in|function|return|import|export|true|false|await|async|break|continue|new|null|undefined|class|extends|this|super|try|catch|throw|typeof|switch|case)\b|\b(console|prompt|document|setInterval|clearInterval|setTimeout|everyFrame|Number|Math)\b/g,
-  py: /(#.*)|([fF]?"(?:\\.|[^"\\\n])*"?|[fF]?'(?:\\.|[^'\\\n])*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|in|def|return|True|False|None|and|or|not|import|from|global|break|continue|pass|is)\b|\b(print|input|int|str|float|len|range|sum|min|max|sorted|list|random|math|time|turtle|every_frame)\b/g,
+  py: /(#.*)|([fF]?"(?:\\.|[^"\\\n])*"?|[fF]?'(?:\\.|[^'\\\n])*'?)|\b(\d+(?:\.\d+)?)\b|\b(if|elif|else|for|while|in|def|return|True|False|None|and|or|not|import|from|global|break|continue|pass|is|class|try|except|finally|raise|lambda|as)\b|\b(print|input|int|str|float|len|range|sum|min|max|sorted|list|dict|set|enumerate|zip|round|abs|super|self|random|math|time|turtle|every_frame)\b/g,
   html: /(<!--[\s\S]*?(?:-->|$))|("[^"\n]*"?)|(&\w+;)|(<\/?[a-zA-Z][\w-]*|\/?>|<!\w+)|\b([a-zA-Z-]+)(?==)/g,
   css: /(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|#[0-9a-fA-F]{3,8}\b)|(-?\b\d+(?:\.\d+)?(?:px|%|em|rem|s|deg|fr|vh|vw)?)|(@[\w-]+|[.#]?[\w-]+(?:\s*:\s*(?:hover|active|focus))?(?=[^{};:]*\{))|([\w-]+)(?=\s*:)/g,
   txt: /(?!)/g, md: /(?!)/g,

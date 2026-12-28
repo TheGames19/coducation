@@ -270,6 +270,8 @@ parent.postMessage({ t: 'frame' }, '*');<\/script>`;
       [/^AttributeError: (.*)/, () => 'That thing doesn’t have what you wrote after the dot. Check the spelling.'],
       [/^TypeError: .*not callable/, () => 'You used ( ) on something that isn’t a function.'],
       [/^TypeError: .*(argument|takes|positional)/, () => 'That function got too many or too few values in its ( ).'],
+      [/^RecursionError/, () => 'This function calls itself forever. Give it a way to stop, like `if n == 0:` and `return`.'],
+      [/tuple.*item assignment/, () => 'A tuple can’t be changed. Use a list with `[ ]` if you need to change it.'],
       [/^(Import|ModuleNotFound)Error/, () => 'I can’t find that module. Check the spelling. `random`, `math`, `time` and `turtle` work here.'],
       [/EOF|EOL|unterminated|end of (file|input)/i, () => 'Something isn’t closed. Look for a missing quote mark or bracket.'],
       [/^SyntaxError/, () => 'Python can’t read this line. Look for a missing `:` at the end, a missing quote or a bracket.'],
