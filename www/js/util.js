@@ -56,10 +56,19 @@ function dialog(title, body, buttons = [{ label: 'OK', value: true }]) {
       h('div', { class: 'pop-btns' }, buttons.map(b => h('button', { class: 'btn ' + (b.kind || ''), onclick: () => { d.returnValue = ''; done(b.value); } }, b.label))));
     const done = v => { resolve(v); d.close(); d.remove(); if (d.querySelector('.say.on')) Speak.stop(); };
     d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
-    d.addEventListener('click', e => { if (e.target === d) done(null); });
+    // With a finger, the tap that opened this can also "click" it. Only count a click that began in here (keys have detail 0).
+    let began = false; d.addEventListener('pointerdown', () => { began = true; }, true); d.addEventListener('click', e => { if (e.detail && !began) { e.stopPropagation(); e.preventDefault(); } }, true);
+    d.addEventListener('click', e => { if (e.target === d && began) done(null); });
     document.body.append(d);
     d.showModal();
   });
+}
+/** A phone's keyboard slides over the page. While it's up, tell the CSS which part of the screen still shows, so pop-ups stay above it. */
+if (window.visualViewport) {
+  const v = visualViewport, root = document.documentElement, fit = () => {
+    root.classList.toggle('keys-up', innerHeight - v.height * v.scale > 120); root.style.setProperty('--see-top', v.offsetTop + 'px'); root.style.setProperty('--see-height', v.height + 'px');
+  };
+  v.addEventListener('resize', fit); v.addEventListener('scroll', fit); fit();
 }
 /** Bitsy, the little computer who guides you. mood: happy | wow | oops */
 function bitsy(mood = 'happy', cls = '') {

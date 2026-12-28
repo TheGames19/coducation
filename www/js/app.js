@@ -35,13 +35,15 @@ const App = (() => {
     Speak.stop(); offs.forEach(f => f && f()); offs = [];
     const here = Route.get(), [name, ...args] = here.split('/'), known = Object.hasOwn(Screens, name) && name !== 'signin' ? name : 'home'; if (known !== name) Route.swap('home');
     document.body.classList.remove('ide-open');
+    if (known === 'share') { const after = []; root.replaceChildren(h('main', { class: 'page' }, sharedPage({ after: f => after.push(f) }))); shown = 'share'; scrollTo(0, 0); offs = after.map(f => f()); return; } // anyone with the link can play, even without an account
     if (!Sync.user) { root.replaceChildren(h('main', { class: 'page' }, Screens.signin())); shown = 'signin'; return; } // everyone needs an account
     if (!Store.me() || known === 'welcome') { root.replaceChildren(h('main', { class: 'page' }, Screens.welcome())); shown = 'welcome'; return; }
     if (!Store.placed.length && !openAll() && known !== 'level') { root.replaceChildren(h('main', { class: 'page' }, Screens.level())); shown = 'level'; return; } // the starting quiz comes first
+    if (claimGift()) return;
     const after = [], page = { after: f => after.push(f), fresh: shown !== here };
     const el = Screens[known](page, ...args);
     if (!el) return go('home');
-    const tab = ['unit', 'lesson'].includes(known) ? 'learn' : ['review', 'wonders', 'admin'].includes(known) ? 'home' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown === here ? scrollY : 0;
+    const tab = ['unit', 'lesson'].includes(known) ? 'learn' : ['review', 'wonders', 'admin'].includes(known) ? 'home' : known === 'certificate' ? 'trophies' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown === here ? scrollY : 0;
     if (known === 'ide') { document.body.classList.add('ide-open'); root.replaceChildren(el); } // the IDE fills the screen
     else root.replaceChildren(topbar(), nav(tab), h('main', { class: 'page' }, el));
     shown = here;
@@ -56,7 +58,7 @@ const App = (() => {
 })();
 if (['', 'play'].includes(Route.get())) Route.swap('home');
 App.render();
-Sync.now().then(ok => { if (ok && !/^(program|play|ide)/.test(Route.get())) App.render(); }); // never redraw under someone's typing
+Sync.now().then(ok => { if (ok && !/^(program|play|ide|share|certificate)/.test(Route.get())) App.render(); }); // never redraw under someone's typing
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register(Route.root + 'sw.js', { scope: Route.root }).catch(() => { /* works without it */ });
   navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => { if (new URL(r.scope).pathname === Route.root + 'www/') r.unregister(); }), () => {}); // from when the app's address ended in /www/

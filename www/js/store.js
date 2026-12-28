@@ -62,8 +62,8 @@ const Store = (() => {
     read, write, today, me, alive, level, streak, answer, due, box, save, newId, programs, program, saveProgram, dropProgram,
     /** Swaps this player for a changed copy. Saved progress only ever goes up when devices sync, so this is how the admin page takes some away. */
     rework(change) { const old = me(), p = Merge.clean({ ...JSON.parse(JSON.stringify(old)), id: newId(), edited: Date.now() }); change(p, device); profiles[p.id] = Merge.clean(p); profiles[old.id] = { id: old.id, gone: 1 }; currentId = p.id; write('current', p.id); save(); },
-    /** Where they start in a course, from 1. 0 means they haven't started it. */
-    place: c => (me().place[c] || [0])[0],
+    /** Where they start in a course, from 1. 0 means they haven't started it. Two HTML + CSS units came in before the last one, so an older 4 there means 6 now. */
+    place(c) { const [n, t] = me().place[c] || [0]; return c === 'web' && n === 4 && t < 1798460841282 ? 6 : n; },
     setPlace(c, n) { me().place[c] = [n, Date.now()]; write('course', c); save(); },
     get placed() { return COURSES.map(c => c.id).filter(c => me().place[c]); },
     /** The course they're on now. */
@@ -122,7 +122,8 @@ const started = u => openAll() || courseOpen(UNITS[u].course) && Store.place(UNI
 /** The starting quiz showed they know this one already. */
 const known = u => posOf(u) < Store.place(UNITS[u].course) - 1;
 /** Open: a course's first unit, everything up to where the starting quiz put them, and whatever follows a beaten boss. */
-const unitOpen = u => started(u) && (openAll() || posOf(u) === 0 || posOf(u) < Store.place(UNITS[u].course) || bossDone(u - 1));
+const begun = u => built(u) || bossDone(u) || UNITS[u].lessons.some((_, i) => lessonDone(u, i));
+const unitOpen = u => started(u) && (openAll() || begun(u) || posOf(u) === 0 || posOf(u) < Store.place(UNITS[u].course) || bossDone(u - 1));
 const lessonOpen = (u, i) => unitOpen(u) && (openAll() || i === 0 || lessonDone(u, i) || lessonDone(u, i - 1) || known(u) || bossDone(u));
 const buildOpen = u => unitOpen(u) && (openAll() || !lessonsLeft(u) || known(u) || bossDone(u));
 const bossCount = () => UNITS.filter((_, u) => bossDone(u)).length;

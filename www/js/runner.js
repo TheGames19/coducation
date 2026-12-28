@@ -306,18 +306,17 @@ parent.postMessage({ t: 'frame' }, '*');<\/script>`;
     const src = strip(code, lang), runs = {};
     const out = [];
     for (const [text, g] of list) {
-      let ok = (!g.re || g.re.test(src)) && (!g.no || !g.no.test(src)), error = null;
+      let ok = (!g.re || g.re.test(src)) && (!g.no || !g.no.test(src)), error = null, lines, ops;
       if (g.out || g.has || g.draw || g.see) {
         const o = { lang, in: g.in, add: g.add, frames: g.frames, hold: g.hold, taps: g.taps, press: g.press };
         const r = await (runs[JSON.stringify(o)] = runs[JSON.stringify(o)] || check(code, { ...o, in: [...(g.in || [])] }));
-        const said = r.lines.map(tidy); error = r.error;
+        const said = r.lines.map(tidy); error = r.error; lines = said; ops = r.ops;
         if (r.error) ok = false;
         if (g.out) ok = ok && said.length === g.out.length && g.out.every((l, i) => said[i] === tidy(l));
         if (g.has) ok = ok && g.has.every(l => said.includes(tidy(l)));
-        if (g.see) ok = ok && !!g.see(said);
-        if (g.draw) ok = ok && !!g.draw(r.ops);
+        try { if (g.see) ok = ok && !!g.see(said); if (g.draw) ok = ok && !!g.draw(r.ops); } catch (_) { ok = false; } // nothing there yet to look at
       }
-      out.push({ text, ok, error });
+      out.push({ text, ok, error, lines, ops });
     }
     return out;
   }

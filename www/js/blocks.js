@@ -113,8 +113,31 @@ const Blocks = (() => {
       for (const part of s.t.split(/(%\d)/)) { const m = part.match(/^%(\d)$/); if (!m) { words += part; continue; } const i = m[1] - 1, body = s.a[i] === 'body'; if (body) put(); args.push(arg(i)); words += '%' + args.length; if (body) put(); } put();
       defs.push({ type: T + k, ...rows, inputsInline: true, style: s.c, ...(s.out ? { output: s.out === 2 ? 'Boolean' : null } : { previousStatement: null, ...(s.end ? {} : { nextStatement: null }) }) }); }
     Blockly.common.defineBlocksWithJsonArray(defs);
-    Blockly.dialog.setPrompt((msg, start, done) => { const f = h('input', { class: 'field', value: start || '', maxlength: '20', 'aria-label': 'Variable name' }); dialog('Name your variable', f, [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'OK', value: true }]).then(ok => done(ok ? f.value.trim().slice(0, 20) : null)); setTimeout(() => f.select(), 60); });
+    // On phones, Blockly uses this same pop-up to fill in a box on a block, so note what kind of box it is.
+    let asking = ''; for (const [F, kind] of [[Blockly.FieldNumber, 'number'], [Blockly.FieldTextInput, 'words']]) { const ask = F.prototype.showPromptEditor; F.prototype.showPromptEditor = function () { asking = kind; ask.call(this); asking = ''; }; }
+    Blockly.dialog.setPrompt((msg, start, done) => {
+      const kind = asking || 'name', title = { number: 'Type a number', words: 'Type your words', name: 'Name your variable' }[kind];
+      const f = h('input', { class: 'field', value: start || '', 'aria-label': title, autocomplete: 'off', ...(kind === 'number' ? { type: 'number', step: 'any' } : { maxlength: kind === 'name' ? '20' : '200' }), onkeydown(e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); f.closest('dialog').querySelector('.pop-btns .btn:last-child').click(); } } });
+      dialog(title, f, [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'OK', value: true }]).then(ok => done(!ok || (kind === 'number' && !f.value) ? null : kind === 'name' ? f.value.trim().slice(0, 20) : f.value)); setTimeout(() => f.select(), 60); // spaces around words count, like in "Hi "
+    });
     Blockly.dialog.setAlert((msg, done) => { toast(msg, '🧱'); done && done(); }); Blockly.dialog.setConfirm((msg, done) => dialog('Are you sure?', h('p', {}, msg), [{ label: 'Cancel', value: false, kind: 'ghost' }, { label: 'OK', value: true }]).then(done));
+  }
+  /** Fingers are wider than the boxes on blocks. A tap that lands near a box opens the closest one. */
+  function easyTaps(host, getWs) {
+    const NEAR = 20, WOBBLE = 10; let fingers = 0;
+    host.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return; if (e.isPrimary) fingers = 0; fingers++;
+      if (!e.isPrimary || e.target.closest('.blocklyFlyout, .blocklyTrash, .blocklyFlyoutScrollbar, .blocklyScrollbarHandle, .blocklyScrollbarBackground')) return;
+      const x = e.clientX, y = e.clientY, at = e.timeStamp, id = e.pointerId, stop = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', stop, true); };
+      const up = u => {
+        if (u.pointerId !== id) return; stop(); const ws = getWs(); if (!ws || fingers > 1 || ws.isDragging() || u.timeStamp - at > 600 || Math.hypot(u.clientX - x, u.clientY - y) > WOBBLE) return;
+        let best = null, gap = NEAR;
+        for (const b of ws.getAllBlocks()) for (const f of b.inputList.flatMap(i => i.fieldRow)) { if (!f.EDITABLE || !f.isCurrentlyEditable()) continue;
+          const r = (b.isShadow() ? b : f).getSvgRoot().getBoundingClientRect(), d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (d === 0) return; if (d <= gap) { gap = d; best = f; } } // right on a box: Blockly opens it
+        if (best) setTimeout(() => { if (getWs() === ws && !document.querySelector('dialog[open]')) best.showEditor(); });
+      };
+      addEventListener('pointerup', up, true); addEventListener('pointercancel', stop, true);
+    }, true);
   }
   const mix = (hex, w) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - Math.abs(w)) + (w > 0 ? 255 * w : 0)).toString(16).padStart(2, '0')).join('');
   const theme = dark => Blockly.Theme.defineTheme('cod' + dark, { name: 'cod' + dark, base: Blockly.Themes.Zelos, startHats: false, fontStyle: { family: 'Nunito, sans-serif', weight: '700', size: 11 }, blockStyles: Object.fromEntries(Object.entries(INK).map(([k, c]) => [k, { colourPrimary: c, colourSecondary: mix(c, .25), colourTertiary: mix(c, -.25), hat: k === 'go' ? 'cap' : '' }])), componentStyles: dark ? { workspaceBackgroundColour: '#0d1f3d', flyoutBackgroundColour: '#132a52', flyoutForegroundColour: '#fff', flyoutOpacity: 1, scrollbarColour: '#5b82bd' } : { workspaceBackgroundColour: '#f6faff', flyoutBackgroundColour: '#dcebff', flyoutForegroundColour: '#0b2a5b', flyoutOpacity: 1, scrollbarColour: '#8fb3e6' } });
@@ -132,8 +155,9 @@ const Blocks = (() => {
     loadLib('blockly').then(() => {
       if (dead) return; setup(); const start = () => { if (dead) return; if (!host.isConnected || !host.clientWidth) { requestAnimationFrame(start); return; } host.replaceChildren();
         for (const v of [...new Set([...tools.flatMap(k => SPEC[k].a.map((a, i) => (a === 'var' ? SPEC[k].d[i] : null))).filter(Boolean)])]) if (!now.vars.includes(v)) now.vars.push(v);
-        ws = Blockly.inject(host, { renderer: 'zelos', theme: theme(dark()), media: 'js/lib/media/', toolbox: { kind: 'flyoutToolbox', contents: [] }, horizontalLayout: narrow(), toolboxPosition: narrow() ? 'end' : 'start', trashcan: true, sounds: false, zoom: { startScale: narrow() ? .72 : .8, minScale: .5, maxScale: 1.4, controls: false, pinch: true }, move: { scrollbars: true, drag: true, wheel: true }, maxInstances: { [T + 'go']: 1 } });
-        ws.registerButtonCallback('newvar', () => Blockly.Variables.createVariableButtonHandler(ws, () => byName(), '')); load();
+        if (matchMedia('(pointer: coarse)').matches) Blockly.config.dragRadius = 10; // a finger wobbles, so don't call that a drag
+        ws = Blockly.inject(host, { renderer: 'zelos', theme: theme(dark()), media: 'js/lib/media/', toolbox: { kind: 'flyoutToolbox', contents: [] }, horizontalLayout: narrow(), toolboxPosition: narrow() ? 'end' : 'start', trashcan: true, sounds: false, zoom: { startScale: narrow() ? .9 : .8, minScale: .5, maxScale: 1.4, controls: false, pinch: true }, move: { scrollbars: true, drag: true, wheel: true }, maxInstances: { [T + 'go']: 1 } });
+        ws.registerButtonCallback('newvar', () => Blockly.Variables.createVariableButtonHandler(ws, () => byName(), '')); load(); if (!host.dataset.taps) { host.dataset.taps = '1'; easyTaps(host, () => ws); }
         ws.addChangeListener(e => { if (e.isUiEvent) return; if (/^var_/.test(e.type)) setTimeout(byName); clearTimeout(t); t = setTimeout(sync, 60); }); el.classList.add('ready'); }; start();
     }, () => { host.replaceChildren(h('p', { class: 'hint' }, 'I couldn’t load the blocks. Check your internet and try again.')); });
     function sync() { if (!ws || dead) return; if (ws.isDragging()) { t = setTimeout(sync, 100); return; } const was = text(); now = fromState(Blockly.serialization.workspaces.save(ws)); show(); if (text() !== was) onChange && onChange(text()); }

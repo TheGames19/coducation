@@ -16,15 +16,19 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 | --- | --- | --- |
 | Blocks | 3 | Drag blocks together. "See the real code" shows them as JavaScript or Python |
 | JavaScript | 8 | Type real JavaScript |
-| HTML + CSS | 4 | Edit index.html, style.css and script.js next to a live page |
+| HTML + CSS | 6 | Edit index.html, style.css and script.js next to a live page |
 | Python | 10 | Type real Python, up to classes, recursion and search |
 | Web Apps | 4 | Build apps from many linked HTML, CSS, JavaScript and JSON files |
 
 Web Apps opens after the final bosses of JavaScript and HTML + CSS.
 
-Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question only says it was wrong. It comes back at the end with a hint. New players take a short starting quiz that finds their level in a course.
+Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question only says it was wrong. It comes back at the end with a hint. **💡 Help me** reads the learner's code and hints at what to fix next, without saying the same thing twice. New players take a short starting quiz that finds their level in a course.
 
 Every unit also has two treasure chests. Each one holds a pack of 3 **Wonder Cards**: true facts with a rarity. There are 111 to collect, and a quiz on the ones you own.
+
+There is a **daily challenge** in every course (the first one solved each day wins a pack), and a **certificate** to print for each finished course.
+
+Any project can be **shared with a link**. The whole project is inside the link, so nothing is uploaded and nobody needs an account to open it. The link keeps the project as it was when it was shared.
 
 After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the left, tabs, a browser tab, a terminal and autofill. It has 5 guided projects, or learners can start their own. Any web app can be downloaded as a zip.
 
@@ -38,6 +42,9 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
   - `js/ide.js`: the IDE. `js/suggest.js` is its autofill, and `js/data/ide-projects.js` has the guided projects.
   - `js/data/explain-*.js`: the longer explanations for every lesson, and a hint for every quiz question.
   - `js/speak.js`: reads cards, questions and hints aloud with the browser's voices, and picks the most natural one. Those are online, so the browser sends them the words.
+  - `js/coach.js`: works out the Help me hints.
+  - `js/data/daily.js`: the daily challenges. `js/daily.js` picks today's and gives the prize.
+  - `js/share.js`: share links. `js/certificate.js`: certificates.
   - `js/data/wonders.js`: the Wonder Cards. `js/wonders.js` has the chests, packs and card quiz.
   - `js/pagepics.js`: the picture questions in Output Rush for HTML + CSS.
   - `js/admin.js`: the admin's testing tools.

@@ -10,6 +10,6 @@ const Route = (() => {
   addEventListener(web ? 'popstate' : 'hashchange', changed);
   // Two ways in from outside: 404.html passes the page on as ?/games, and older links look like #games.
   const from = web && (location.search.startsWith('?/') ? location.search.slice(2) : /^#[a-z]/.test(location.hash) ? location.hash.slice(1) : '');
-  if (from) swap(from.replace(/^\/+/, '').replace(/^index\.html$/, ''));
+  if (from) swap(from.replace(/^\/+/, '').replace(/^index\.html$/, '') + (location.search.startsWith('?/') ? location.hash : '')); // a share link keeps its project after the #
   return { web, root, get, go, swap, onChange: f => fns.push(f) };
 })();
