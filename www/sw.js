@@ -1,5 +1,5 @@
 // Lets the app open with no internet: fresh files when online, saved ones when not.
-const CACHE = 'coducation-14';
+const CACHE = 'coducation-15';
 const AT = self.COD_FILES || ''; // where the files are, seen from this script (see /sw.js)
 const FILES = ['./', ...['config.js', 'manifest.webmanifest', 'css/app.css', 'css/ide.css', 'css/world.css', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/lib/blockly.js', 'js/lib/skulpt.js', ...['sprites.svg', 'delete-icon.svg', 'dropdown-arrow.svg', 'foldout-icon.svg', 'resize-handle.svg', '1x1.gif', 'handopen.cur', 'handclosed.cur', 'handdelete.cur'].map(f => 'js/lib/media/' + f),

@@ -9,10 +9,15 @@ const GLITCHES = [
   ['---#--', '#--###', '##-###', '-#####', '-ooo##', '-oxo##', '-#####', '-##xx#', '--####', '-##-#-', '-#--##'],
   ['--##--', '-####-', '######', '#o#o##', '#x#x##', '######', '##x#x#', '###x#x', '-#####', '#-#-##', '#-#--#'],
   ['w--w--', 'ww-www', 'wwwwww', '-#####', '######', '#ooo##', '#oxx##', '######', '###xxx', '##xwxw', '###xxx', '-#####', '##-##-', '##-###'],
+  ['######', '#----#', '#-####', '######', '#oo###', '#xo###', '######', '##xxxx', '######', '-##-##', '-##---'],
+  ['#--##-', '##-###', '-#####', '##ooo#', '##xoo#', '#--###', '######', '-#xx##', '-###xx', '##-###', '#---##'],
+  ['---###', '--####', '-###--', '-##oo#', '--#ox#', '--####', '######', '#-##xx', '--####', '---###', '----##'],
+  ['-####-', '##--##', '#-####', '#-#oo#', '#-#xo#', '##-###', '-#####', '--#x#x', '#-####', '######', '-#-#-#'],
+  ['w-w-w-', 'wwwwww', '-#####', '######', '#oo#oo', '#ox#ox', '######', '#xxxxx', '#wxwxw', '#xxxxx', '######', '##-##-', '#--#--', '##-##-'],
 ];
 /** Draws glitch number k with its feet at x, y. It shakes and tears a bit, like a broken picture. t: time in ms */
 function drawGlitch(c, k, x, y, size, color, t, dark = '#1a1030') {
-  const rows = GLITCHES[k], n = rows.length, w = rows[0].length * 2 - 1, px = size / Math.max(n, w), still = reducedMotion(), tear = !still && Math.floor(t / 130) % 9 === k ? Math.floor(t / 130) % n : -1;
+  const rows = GLITCHES[k], n = rows.length, w = rows[0].length * 2 - 1, px = size / Math.max(n, w), still = reducedMotion(), tear = !still && Math.floor(t / 130) % 9 === k % 9 ? Math.floor(t / 130) % n : -1;
   const pic = (dx, tint) => rows.forEach((r, j) => { for (let i = 0; i < w; i++) { const ch = r[i < r.length ? i : w - 1 - i]; if (ch === '-') continue; c.fillStyle = tint || { '#': color, o: '#fff', x: dark, w: '#ffd257' }[ch]; c.fillRect(x - w * px / 2 + i * px + dx + (j === tear ? px * 1.5 : 0), y - (n - j) * px, px + .6, px + .6); } });
   if (!still) { c.save(); c.globalAlpha = .35; pic(-px * .5, '#20e0ff'); pic(px * .5, '#ff2ea6'); c.restore(); } pic(0);
 }
@@ -35,7 +40,7 @@ const Battle = (() => {
     const L = theme.look, hero = h('canvas', { width: 220, height: 240 }), foe = h('canvas', { width: 300, height: 260 }), hp = h('i'), shot = h('span', { class: 'shot' }, power), note = h('b', { class: 'hit-note' });
     const el = h('div', { class: 'fight', 'aria-hidden': 'true', style: `--sky1:${L.sky[0]};--sky2:${L.sky[1]};--ground:${L.ground[0]};--edge:${L.tuft}` }, h('span', { class: 'fight-me' }, hero), shot, note, h('span', { class: 'fight-foe' }, foe), h('div', { class: 'foe-bar' }, h('b', {}, theme.foes[k]), h('span', {}, hp)));
     const hc = hero.getContext('2d'), fc = foe.getContext('2d');
-    const draw = () => { hc.clearRect(0, 0, 220, 240); drawPerson(hc, 110, 226, 190, { face: FACES[Store.me().face], shirt: '#1667e8' }); fc.clearRect(0, 0, 300, 260); drawGlitch(fc, k, 150, 250, k === 5 ? 250 : 200, theme.glitch[k], performance.now()); };
+    const draw = () => { hc.clearRect(0, 0, 220, 240); drawPerson(hc, 110, 226, 190, { face: FACES[Store.me().face], shirt: '#1667e8' }); fc.clearRect(0, 0, 300, 260); drawGlitch(fc, theme.sprites[k], 150, 250, k === theme.foes.length - 1 ? 250 : 200, theme.glitch[k], performance.now()); };
     draw(); let was = false; const timer = setInterval(() => { if (el.isConnected) was = true; else if (was) return clearInterval(timer); draw(); }, 130); hp.style.width = '100%';
     const act = (cls, text) => { el.classList.remove('hit', 'miss', 'gone'); void el.offsetWidth; note.textContent = text; el.classList.add(cls); };
     return { el, stop: () => clearInterval(timer), set: v => { hp.style.width = clamp(v, 0, 1) * 100 + '%'; }, hit: n => act('hit', n >= 3 ? `${n} in a row!` : one(['Bam!', 'Pow!', 'Zap!', 'Boom!'])), miss: () => act('miss', 'Blocked!'), gone: () => act('gone', 'Gone!') };
