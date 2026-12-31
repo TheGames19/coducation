@@ -1,7 +1,8 @@
 // Small helpers used everywhere.
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Builds an element. Text is always added as text, never as HTML. */
+/** Builds an element. Text is always added as text, never as HTML. Emoji in it turn into icons (icons.js), but not in code. */
+const PLAIN = /^(code|pre|textarea|option|title)$/;
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -12,7 +13,7 @@ function h(tag, attrs, ...kids) {
     else if (k === 'style') el.style.cssText = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat(4).filter(x => x != null && x !== false));
+  const list = kids.flat(4).filter(x => x != null && x !== false); el.append(...(PLAIN.test(tag) ? list : list.flatMap(withIcons)));
   return el;
 }
 function s(tag, attrs, ...kids) {
@@ -49,10 +50,11 @@ function toast(msg, emoji) {
   setTimeout(() => t.remove(), 3700);
 }
 /** A pop-up. Resolves with the value of the button pressed (null if closed). */
-function dialog(title, body, buttons = [{ label: 'OK', value: true }]) {
+/** side: something small beside the title, like a 🔊 button. */
+function dialog(title, body, buttons = [{ label: 'OK', value: true }], side = null) {
   return new Promise(resolve => {
     const d = h('dialog', { class: 'pop', 'aria-label': title || 'Details' },
-      title && h('h2', {}, title), body,
+      title && (side ? h('div', { class: 'tell-top pop-top' }, h('h2', {}, title), side) : h('h2', {}, title)), body,
       h('div', { class: 'pop-btns' }, buttons.map(b => h('button', { class: 'btn ' + (b.kind || ''), onclick: () => { d.returnValue = ''; done(b.value); } }, b.label))));
     const done = v => { resolve(v); d.close(); d.remove(); if (d.querySelector('.say.on')) Speak.stop(); };
     d.addEventListener('cancel', e => { e.preventDefault(); done(null); });
@@ -63,6 +65,11 @@ function dialog(title, body, buttons = [{ label: 'OK', value: true }]) {
     d.showModal();
   });
 }
+/** On a phone, a program's output is below the code: go to it when Run is pressed. Says whether it did. */
+function showOutput(bench) {
+  if (innerWidth > 759 || !bench.closest('.program, .quest')) return false;
+  bench.querySelector('.bench-out').scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' }); return true;
+}
 /** A phone's keyboard slides over the page. While it's up, tell the CSS which part of the screen still shows, so pop-ups stay above it. */
 if (window.visualViewport) {
   const v = visualViewport, root = document.documentElement, fit = () => {
@@ -70,12 +77,12 @@ if (window.visualViewport) {
   };
   v.addEventListener('resize', fit); v.addEventListener('scroll', fit); fit();
 }
-/** Bitsy, the little computer who guides you. mood: happy | wow | oops */
-function bitsy(mood = 'happy', cls = '') {
-  const mouth = { happy: '<path d="M43 57q9 9 18 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>', wow: '<path d="M43 55h18q-1 12-9 12t-9-12z" fill="#fff"/>', oops: '<circle cx="52" cy="61" r="4.500" fill="none" stroke="#fff" stroke-width="3.500"/>' }[mood];
+/** Byte, the little computer who guides you. mood: happy | wow | oops */
+function byteFace(mood = 'happy', cls = '') {
+  const mouth = { happy: '<path d="M43 57q9 9 18 0" fill="none" stroke="#6fe3ff" stroke-width="4" stroke-linecap="round"/>', wow: '<path d="M43 55h18q-1 12-9 12t-9-12z" fill="#6fe3ff"/>', oops: '<circle cx="52" cy="61" r="4.500" fill="none" stroke="#6fe3ff" stroke-width="3.500"/>' }[mood];
   return h('span', { class: 'globby ' + cls, 'aria-hidden': 'true', html: `<svg viewBox="0 0 104 104">
     <path d="M52 16V8" stroke="#0b57d0" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="7" r="5.500" fill="#8ec5ff" stroke="#0b57d0" stroke-width="3"/>
-    <rect x="6" y="15" width="92" height="68" rx="25" fill="#fff" stroke="#0b57d0" stroke-width="5"/><rect x="16" y="25" width="72" height="48" rx="17" fill="#2f86f6"/><ellipse cx="30" cy="32" rx="8" ry="3.500" fill="#fff" opacity=".55" transform="rotate(-16 30 32)"/>
-    <g class="eyes"><rect x="32" y="37" width="9" height="14" rx="4.500" fill="#fff"/><rect x="63" y="37" width="9" height="14" rx="4.500" fill="#fff"/></g>${mouth}
+    <rect x="6" y="15" width="92" height="68" rx="16" fill="#fff" stroke="#0b57d0" stroke-width="5"/><rect x="16" y="25" width="72" height="48" rx="9" fill="#10244d"/>
+    <g class="eyes"><rect x="31" y="37" width="10" height="13" rx="3" fill="#6fe3ff"/><rect x="63" y="37" width="10" height="13" rx="3" fill="#6fe3ff"/></g>${mouth}
     <path d="M36 85h32l5 12H31z" fill="#8ec5ff" stroke="#0b57d0" stroke-width="4" stroke-linejoin="round"/></svg>` });
 }

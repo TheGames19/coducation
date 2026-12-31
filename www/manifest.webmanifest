@@ -1,7 +1,7 @@
 {
   "name": "Coducation",
   "short_name": "Coducation",
-  "description": "Coding for kids. Start with blocks, then learn JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.",
+  "description": "Learn to code by building real things. Start with blocks, then move on to JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.",
   "id": "../",
   "start_url": "../",
   "scope": "../",

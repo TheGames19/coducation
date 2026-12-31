@@ -31,7 +31,7 @@ const Zip = (() => {
     const needs = Object.entries(files).some(([n, c]) => (AppRun.kind(n) === 'html' && /type\s*=\s*["']?module/i.test(c)) || (AppRun.kind(n) === 'js' && /\bfetch\s*\(/.test(c)));
     return `How to open your app\r\n\r\n1. Unzip this folder first. An app can't run from inside a zip.\r\n` + (needs
       ? `2. This app uses modules or fetch, and browsers only allow those on a web server.\r\n   A double click on index.html won't be enough. In the editor VS Code, get the\r\n   free extension "Live Server", then right-click index.html and choose\r\n   "Open with Live Server".\r\n`
-      : `2. Double click index.html. It opens in your browser.\r\n`) + `\r\nTo put it online, upload every file to a web host (ask a grown-up to help).\r\nKeep the names and the folders the same.\r\n`;
+      : `2. Double click index.html. It opens in your browser.\r\n`) + `\r\nTo put it online, upload every file to a web host (ask a parent to help).\r\nKeep the names and the folders the same.\r\n`;
   }
   async function download(name, files) {
     const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'my-app', real = Object.fromEntries(Object.entries(files).filter(([n]) => !/(^|\/)\./.test(n)));

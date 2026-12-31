@@ -42,7 +42,7 @@ const Speak = (() => {
   /** A little up and down, like a person: questions rise, cheers are bright, and the rest changes a bit each time. */
   const tone = (t, i) => (/\?["”’)]*$/.test(t) ? 1.16 : /!["”’)]*$/.test(t) ? 1.12 : [1.04, .98, 1.07, 1][i % 4]);
 
-  const face = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-label', on ? 'Stop reading' : 'Read aloud'); btn.title = on ? 'Stop reading' : 'Read aloud'; btn.textContent = on ? '⏹️' : '🔊'; };
+  const face = (btn, on) => { btn.classList.toggle('on', on); btn.setAttribute('aria-label', on ? 'Stop reading' : 'Read aloud'); btn.title = on ? 'Stop reading' : 'Read aloud'; setText(btn, on ? '⏹️' : '🔊'); };
   function stop() { if (!ok) return; const was = now; now = null; if (was) { if (was.btn) face(was.btn, false); synth.cancel(); } }
   function say(text, btn) {
     if (!ok) return; stop(); let v = pick(); const me = now = { btn, parts: pieces(words(text)) };

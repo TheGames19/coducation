@@ -1,14 +1,28 @@
 // The minigames. Each play(ctx) gets { body, status(text), cleanup(fn), end({ score, f, text }) }.
-// f is 0..1, how well it went; it decides the XP. Questions come from units the player has opened.
-const seenUnits = () => { const l = [...UNITS.keys()].filter(unitOpen); return l.length ? l : [0]; }, seenLessons = () => seenUnits().flatMap(u => UNITS[u].lessons);
-/** Languages with typed code that they've started. Bug Hunt needs one. */
-const typedCourses = () => COURSES.filter(c => c.bugs.length && started(unitsOf(c.id)[0]));
-const gameOpen = id => id !== 'bugs' || typedCourses().length > 0;
-/** Fresh questions for Output Rush, from the units they've opened in one course. Web Apps uses JavaScript, plus what that course adds to it. */
+// f is 0..1, how well it went; it decides the XP. Questions come only from lessons the player has learned.
+// Bug Hunt uses the course you're in. Blocks can't have typing bugs, so it's shut there (but never for the admin).
+const bugCourse = () => { const c = courseById(Store.course); return c.bugs.length && started(unitsOf(c.id)[0]) ? c : openAll() ? courseById('js') : null; };
+/** The bugs they could find: which lesson each kind needs, if it isn't one of that lesson's own questions. */
+const BUG_NEEDS = { pyBug: ['py-ifs', 0], webBug: ['web-html', 1], cssBug: ['web-css', 2] };
+function bugsFor(c) {
+  const ls = learntLessons(c.id), own = ls.flatMap(l => l.quiz).filter(w => w.t === 'bug');
+  return { own, made: c.bugs.filter(g => (BUG_NEEDS[g] ? learnt(unitById(BUG_NEEDS[g][0]), BUG_NEEDS[g][1]) : ls.some(l => l.gens.includes(g)))) };
+}
+/** Code Match: pairs from lessons they've learned. In a unit they haven't finished, a pair counts once a lesson they did shows it. */
+function matchPairs(c) {
+  const us = unitsOf(c), all = u => UNITS[u].lessons.every((_, i) => learnt(u, i)), shown = UNITS.map((un, u) => (un.course === c && !all(u) ? un.lessons.filter((_, i) => learnt(u, i)).map(l => JSON.stringify([l.about, l.cards, l.more, l.recap, l.tools])).join(' ') : ''));
+  const seen = (u, code) => { const w = code.replace(/[( )]+$/, '').replace(/^paint the stage$/, 'clear').replace(/ .*/, ''), t = shown[u].replace(/\\"/g, '"'); return /^\w+$/.test(w) ? new RegExp('\\b' + w + '\\b').test(t) : t.includes(w); };
+  return PAIRS[c].filter(([code, , n]) => us[n] !== undefined && (all(us[n]) || seen(us[n], code)));
+}
+const READY = {
+  bugs() { const c = bugCourse(); if (!c) return false; const b = bugsFor(c); return b.own.length + b.made.length > 0; },
+  rush: () => (Store.course === 'web' ? PagePics.ready() : rushGens(Store.course).length > 0), match: () => matchPairs(Store.course).length >= 6,
+};
+const gameOpen = id => !READY[id] || READY[id]();
+const gameWhy = id => (id !== 'bugs' || bugCourse() ? `Learn a little more ${courseById(Store.course).n} first. This game only asks about what you’ve learned.` : Store.course === 'blocks' ? 'Blocks don’t get typing bugs! Switch to a course where you type code.' : `Start your first ${courseById(Store.course).n} lesson to hunt bugs!`);
+/** Fresh questions for Output Rush, from the lessons they've learned in one course. */
 function rushGens(course) {
-  const from = c => { const us = unitsOf(c), open = us.filter(unitOpen); return (open.length ? open : us.slice(0, 1)).flatMap(u => UNITS[u].lessons.flatMap(l => l.gens)); };
-  const list = course === 'apps' ? [...from('js'), ...from('apps').filter(g => /^app(State|Trim|Not|Json|Save)$/.test(g))] : from(course);
-  return [...new Set(list)].filter(g => !/Bug|Spell|quoteFix|where|direction/.test(g));
+  return [...new Set(learntLessons(course).flatMap(l => l.gens))].filter(g => (course === 'apps' ? /^app(State|Trim|Not|Json|Save)$/ : /^(?!.*(Bug|Spell|quoteFix|where|direction))/).test(g));
 }
 const hearts = n => '💙'.repeat(n) + '🤍'.repeat(3 - n);
 /** Turns robot tiles into moves. Returns null if the Repeats aren't closed properly. */
@@ -42,7 +56,7 @@ const GAMES = {
       const names = { F: ['⬆️', 'Forward'], L: ['↩️', 'Left'], R: ['↪️', 'Right'], 2: ['🔁', 'Repeat 2'], 3: ['🔁', 'Repeat 3'], 4: ['🔁', 'Repeat 4'], '}': ['}', 'End repeat'] };
       const head = h('p', { class: 'hint', 'aria-live': 'polite' }), grid = h('div', { class: 'bot-grid' }), list = h('div', { class: 'bot-prog' }), code = h('div', { class: 'bot-code' });
       const go = h('button', { class: 'btn', onclick: run }, '▶ Go!'), undo = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles.pop(); place(); draw(); } }, 'Undo'), wipe = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles = []; place(); draw(); } }, 'Clear');
-      const palette = h('div', { class: 'chips' }), robot = h('span', { class: 'bot' }, bitsy('happy'), h('i', {}, '▲'));
+      const palette = h('div', { class: 'chips' }), robot = h('span', { class: 'bot' }, byteFace('happy'), h('i', {}, '▲'));
       ctx.body.append(head, h('div', { class: 'bot-play' }, grid, h('div', { class: 'bot-side' }, palette, list, h('div', { class: 'row wrap' }, go, undo, wipe), code)), h('button', { class: 'btn small ghost bot-done', onclick: finish }, 'I’m done for now'));
       ctx.cleanup(() => clearTimeout(timer));
       const lvl = () => ROBOT_LEVELS[n];
@@ -51,7 +65,7 @@ const GAMES = {
       function level() {
         const m = lvl().map; tiles = []; tries = 0; busy = false; grid.style.cssText = `--w:${m[0].length};--h:${m.length}`;
         grid.replaceChildren(...m.flatMap(r => [...r].map(c => h('i', { class: c === '#' ? 'wall' : '' }, c === 'G' ? '🚩' : ''))), robot); place();
-        head.textContent = lvl().tip || `Reach the flag with ${lvl().max} tiles or fewer. ▲ shows where the robot is looking.`; draw();
+        setText(head, lvl().tip || `Reach the flag with ${lvl().max} tiles or fewer. ▲ shows where the robot is looking.`); draw();
       }
       function draw(now) {
         ctx.status(`Level ${n + 1} of ${ROBOT_LEVELS.length} · ${tiles.length} of ${lvl().max} tiles`);
@@ -64,7 +78,7 @@ const GAMES = {
         const step = () => {
           if (i < r.steps.length) { const s = r.steps[i++]; put(s); draw(s.tile); Sound.play(s.bump ? 'wrong' : 'tick'); timer = setTimeout(step, r.steps.length > 14 ? 170 : 320); return; }
           busy = false;
-          if (r.won) { Store.setBest('robot', Math.max(Store.best('robot'), n + 1)); Sound.play('right'); confetti(); n++; if (n >= ROBOT_LEVELS.length) return finish(); head.textContent = 'You did it! Next level...'; timer = setTimeout(level, 1100); busy = true; } else { tries++; head.textContent = r.error + (tries > 1 && lvl().tip ? ' ' + lvl().tip : ' Change your tiles and try again.'); Sound.play('wrong'); draw(); }
+          if (r.won) { Store.setBest('robot', Math.max(Store.best('robot'), n + 1)); Sound.play('right'); confetti(); n++; if (n >= ROBOT_LEVELS.length) return finish(); head.textContent = 'Solved. Next level...'; timer = setTimeout(level, 1100); busy = true; } else { tries++; head.textContent = r.error + (tries > 1 && lvl().tip ? ' ' + lvl().tip : ' Change your tiles and try again.'); Sound.play('wrong'); draw(); }
         };
         step();
       }
@@ -73,9 +87,10 @@ const GAMES = {
     },
   },
   bugs: {
-    name: 'Bug Hunt', e: '🐞', how: 'One line in each program is broken. Tap it! You have three hearts.',
+    name: 'Bug Hunt', e: '🐞', get how() { const c = bugCourse(); return `${c ? c.n + ': one' : 'One'} line in each program is broken. Tap it! You have three hearts.`; },
     play(ctx) {
-      const made = typedCourses().flatMap(c => c.bugs), own = shuffle(seenUnits().flatMap(u => UNITS[u].lessons.flatMap(l => l.quiz).filter(w => w.t === 'bug').map(w => Q.ready(w, null, UNITS[u].course)))); const list = shuffle([...own.slice(0, 6), ...Array.from({ length: Math.max(4, 10 - own.length) }, () => Q.gen(one(made)))]).slice(0, 10);
+      const course = bugCourse(), { own, made } = bugsFor(course), mine = shuffle(own).slice(0, made.length ? 6 : 10).map(w => Q.ready(w, null, course.id));
+      const list = shuffle([...mine, ...(made.length ? Array.from({ length: 10 - mine.length }, () => Q.gen(one(made))) : [])]);
       let i = 0, left = 3, score = 0;
       const next = () => {
         if (i >= list.length || !left) return ctx.end({ score, f: score / list.length, text: `You squashed ${plural(score, 'bug')}.` });
@@ -106,7 +121,7 @@ const GAMES = {
   match: {
     name: 'Code Match', e: '🎴', how: 'Turn over two cards at a time. Match each piece of code with what it does.',
     play(ctx) {
-      const c = Store.place(Store.course) ? Store.course : 'blocks', top = Math.max(0, ...seenUnits().filter(u => UNITS[u].course === c).map(posOf)), pool = PAIRS[c].filter(p => p[2] <= top), pairs = sample(pool, 6); let first = null, lock = false, turns = 0, found = 0, t = 0;
+      const pairs = sample(matchPairs(Store.course), 6); let first = null, lock = false, turns = 0, found = 0, t = 0;
       const cards = shuffle(pairs.flatMap(([a, b], id) => [{ id, code: a }, { id, text: b }]));
       const grid = h('div', { class: 'cards' }, cards.map((c, i) => { c.i = i; return (c.el = h('button', { class: 'card', 'aria-label': `Card ${i + 1}, face down`, onclick: () => flip(c) }, h('span', { class: 'card-in' }, h('span', { class: 'back' }, '</>'), h('span', { class: 'front' }, c.code ? h('code', {}, colorCode(c.code, Store.course)) : c.text)))); }));
       const note = h('p', { class: 'hint', 'aria-live': 'polite' }, 'Pick two cards.'); ctx.body.append(grid, note); ctx.cleanup(() => clearTimeout(t));

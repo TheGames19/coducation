@@ -3,8 +3,8 @@
 const PEN = 'const pen = document.querySelector("canvas").getContext("2d");\n';
 const BG = (color, pad = '') => `${pad}pen.fillStyle = "${color}";\n${pad}pen.fillRect(0, 0, 400, 300);\n`; // covers the whole canvas
 window.UNITS.push(
-{ id: 'start', e: '👋', n: 'First Steps', d: 'Make the computer talk, do math and draw.', lessons: [
-  { n: 'Talk to the Screen', e: '💬', cards: [
+{ id: 'start', e: '👋', n: 'First Steps', d: 'Output, math and drawing.', lessons: [
+  { n: 'Output', e: '💬', cards: [
     ['Show a message', '**JavaScript** is the language that makes websites and games work. `console.log` shows a message. What a program shows is called its **output**. Put the message in quotes inside the brackets. Press **Run**!', `console.log("Hello, world!");`],
     ['One line at a time', 'The computer reads from top to bottom and never skips ahead. Each instruction ends with a semicolon `;`. Try adding a third line.', `console.log("First I wake up.");\nconsole.log("Then I eat breakfast.");`],
     ['Quotes matter', 'Words inside quotes are called a **string**. Without quotes, the computer thinks a word is the name of something. Change the message to anything you like.', `console.log("I am learning JavaScript!");`],
@@ -18,7 +18,7 @@ window.UNITS.push(
     B(`console.log("Knock knock");\nconsole.log("Who is there?);\nconsole.log("Boo");`, 2, 'console.log("Who is there?");', 'The closing quote is missing.'),
     O('Put these in order to tell the joke.', ['console.log("Why did the chicken cross the road?");', 'console.log("I do not know. Why?");', 'console.log("To get to the other side!");'], 'The first line runs first.'),
   ], gens: ['sayOrder', 'quoteFix'] },
-  { n: 'Number Power', e: '🔢', cards: [
+  { n: 'Numbers and Math', e: '🔢', cards: [
     ['A super calculator', 'Numbers don’t need quotes. Use `+` to add, `-` to subtract, `*` to multiply and `/` to divide.', `console.log(7 + 5);\nconsole.log(10 - 4);\nconsole.log(6 * 7);\nconsole.log(20 / 4);`],
     ['Brackets go first', 'Multiplying and dividing happen before adding and subtracting. Brackets always win.', `console.log(2 + 3 * 4);\nconsole.log((2 + 3) * 4);`],
     ['Numbers or text?', '`+` adds numbers, but it **glues** strings together. Look closely at the quotes!', `console.log(2 + 2);\nconsole.log("2" + "2");\nconsole.log("sun" + "flower");`],
@@ -68,7 +68,7 @@ window.UNITS.push(
   place: [P(`console.log("Hi");\nconsole.log(5 + 3);`, ['Hi then 8', 'Hi then 53', '8 then Hi', 'Hi then 5 + 3'], 'It outputs Hi, then does the math.'), M('Which line shows the word Hello?', ['console.log("Hello");', 'console.log(Hello);', 'log Hello', 'Hello("console");'], 'Text needs quotes.'), P(`console.log("1" + "1");`, ['11', '2', '1 1', 'nothing'], 'Strings get glued together.')] },
 
 { id: 'vars', e: '📦', n: 'Variables', d: 'Help your program remember things.', lessons: [
-  { n: 'Boxes With Names', e: '🏷️', cards: [
+  { n: 'Variables', e: '🏷️', cards: [
     ['Remember this!', 'A **variable** is a box with a name that remembers a value. Make one with `let`. Then use its name anywhere, without quotes.', `let pet = "hamster";\nconsole.log(pet);`],
     ['Why bother?', 'Change it in one place and it changes everywhere. Try a different color.', `let color = "purple";\nconsole.log("My favorite color is " + color);\nconsole.log("I have a " + color + " bike");\nconsole.log("I want " + color + " hair");`],
     ['Good names', 'Names can’t have spaces, so we write `highScore` with a capital in the middle. Pick names that say what’s inside.', `let highScore = 250;\nlet playerName = "Nova";\nconsole.log(playerName);\nconsole.log(highScore);`],
@@ -238,7 +238,7 @@ window.UNITS.push(
     M('When is a while loop a good choice?', ['When you don’t know how many times', 'When you want to draw a box', 'When you want it once', 'Never'], 'Like asking until the answer is right.'),
     P(`let n = 0;\nwhile (n > 5) {\n  console.log("in");\n}\nconsole.log("out");`, ['out', 'in', 'in then out', 'nothing'], '0 is not more than 5, so the loop never starts.'),
   ], gens: ['whileDown', 'whileDouble'] },
-  { n: 'Loops With a Twist', e: '🌀', cards: [
+  { n: 'Tricky Loops', e: '🌀', cards: [
     ['A loop in a loop', 'The inside loop runs all the way through **each time** the outside loop goes once. That’s how you make a grid.', `${PEN}pen.fillStyle = "coral";\nfor (let row = 0; row < 4; row++) {\n  for (let col = 0; col < 6; col++) {\n    pen.fillRect(30 + col * 60, 30 + row * 65, 40, 40);\n  }\n}`],
     ['Even or odd?', '`%` gives the **remainder** after dividing. If `i % 2 === 0`, the number is even.', `console.log(7 % 2);\nconsole.log(8 % 2);\nconsole.log(10 % 3);`],
     ['Take turns', 'Put an `if` inside a loop to do something different each time.', `${PEN}for (let i = 0; i < 8; i++) {\n  pen.fillStyle = "gold";\n  if (i % 2 === 0) {\n    pen.fillStyle = "purple";\n  }\n  pen.fillRect(i * 50, 100, 50, 100);\n}`],
@@ -252,7 +252,7 @@ window.UNITS.push(
     M('Which is true only for even numbers?', ['n % 2 === 0', 'n % 2 === 1', 'n / 2 === 0', 'n * 2 === 0'], 'Even numbers divide by 2 with nothing left over.'),
     P(`for (let a = 0; a < 2; a++) {\n  for (let b = 0; b < 2; b++) {\n    console.log(a + b);\n  }\n}`, ['0 then 1 then 1 then 2', '0 then 1 then 2', '0 then 2', '1 then 2 then 3'], '0+0, 0+1, 1+0, 1+1.'),
   ], gens: ['remainder', 'gridCount'] },
-], project: { n: 'Pattern Painter', e: '🎨', about: 'Use loops to paint a pattern that would take forever by hand.', start: `// Pattern Painter\n${PEN}${BG('navy')}`, steps: [
+], project: { n: 'Pattern Generator', e: '🎨', about: 'Use loops to paint a pattern that would take forever by hand.', start: `// Pattern Painter\n${PEN}${BG('navy')}`, steps: [
   ['Paint a background', { draw: o => has(o, 'clear').length }], ['Use a loop inside a loop', { re: /for\s*\([\s\S]*for\s*\(/ }], ['Draw at least 30 shapes', { draw: o => o.filter(x => x.k !== 'clear').length >= 30 }], ['Use `if` to change something in the pattern', { re: /if\s*\(/ }], ['Use at least 2 different colors for the shapes', { draw: o => new Set(o.filter(x => x.k !== 'clear').map(x => x.k === 'line' ? x.a[4] : x.a.at(-1))).size >= 2 }]],
   sol: `// Pattern Painter\n${PEN}${BG('navy')}for (let row = 0; row < 5; row++) {\n  for (let col = 0; col < 7; col++) {\n    pen.fillStyle = "gold";\n    if ((row + col) % 2 === 0) {\n      pen.fillStyle = "deepskyblue";\n    }\n    pen.fillRect(15 + col * 55, 15 + row * 57, 40, 40);\n  }\n}`, ideas: ['Make the shapes grow with i', 'Use Math.random() * 40 for the size', 'Try a checkerboard'] },
   boss: [P(`let out = "";\nfor (let i = 3; i > 0; i--) {\n  out += i;\n}\nconsole.log(out);`, ['321', '6', '3 then 2 then 1', '123'], 'out is a string, so += glues each number on.'), B(`let n = 0;\nwhile (n < 3) {\n  console.log("tick");\n  n - 1;\n}`, 4, '  n += 1;', 'n - 1 doesn’t change n, so the loop would never end.')],

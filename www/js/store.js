@@ -24,7 +24,7 @@ const Store = (() => {
   const alive = () => Object.values(profiles).filter(p => !p.gone);
   const me = () => { const p = profiles[currentId]; return p && !p.gone ? p : null; };
 
-  const LEVELS = ['Newcomer', 'Tinkerer', 'Bug Spotter', 'Code Cadet', 'Builder', 'Loop Rider', 'Function Fan', 'Problem Solver', 'Inventor', 'Game Maker', 'Code Wizard', 'Code Legend'];
+  const LEVELS = ['Newcomer', 'Tinkerer', 'Debugger', 'Coder', 'Builder', 'Loop Runner', 'Developer', 'Problem Solver', 'Engineer', 'Game Dev', 'Architect', 'Legend'];
   const levelStart = n => 60 * n * (n - 1); // XP needed to reach level n: 0, 120, 360, 720…
   function level() {
     const xp = Object.values(me().xp).reduce((a, b) => a + b, 0);
@@ -121,6 +121,9 @@ const openAll = () => Sync.admin && Store.read('adminOpen', true);
 const started = u => openAll() || courseOpen(UNITS[u].course) && Store.place(UNITS[u].course) > 0;
 /** The starting quiz showed they know this one already. */
 const known = u => posOf(u) < Store.place(UNITS[u].course) - 1;
+/** They've been taught this lesson: they did its Learn part or got through it, or already knew the unit. Quizzes, games and Review only ask about these. */
+const learnt = (u, i) => openAll() || known(u) || bossDone(u) || has2(lessonKey(u, i) + ':L') || coded(u, i) || lessonStars(u, i) > 0;
+const learntLessons = c => unitsOf(c).filter(started).flatMap(u => UNITS[u].lessons.filter((_, i) => learnt(u, i)));
 /** Open: a course's first unit, everything up to where the starting quiz put them, and whatever follows a beaten boss. */
 const begun = u => built(u) || bossDone(u) || UNITS[u].lessons.some((_, i) => lessonDone(u, i));
 const unitOpen = u => started(u) && (openAll() || begun(u) || posOf(u) === 0 || posOf(u) < Store.place(UNITS[u].course) || bossDone(u - 1));
@@ -143,21 +146,21 @@ const BADGES = [
   { id: 'build8', e: '🏗️', n: 'Master Builder', d: 'Finish 8 projects', ok: () => UNITS.filter((_, u) => built(u)).length >= 8 },
   { id: 'own1', e: '💡', n: 'My Own Idea', d: 'Make a program from scratch', ok: () => Store.count('own') >= 1 },
   { id: 'own5', e: '🧪', n: 'Inventor', d: 'Make 5 programs of your own', ok: () => Store.count('own') >= 5 },
-  { id: 'fix10', e: '🐞', n: 'Bug Squasher', d: 'Fix 10 programs that had an error', ok: () => Store.count('fixed') >= 10 },
-  { id: 'run100', e: '▶️', n: 'Run, Run, Run', d: 'Run your code 100 times', ok: () => Store.count('runs') >= 100 },
+  { id: 'fix10', e: '🐞', n: 'Debugger', d: 'Fix 10 programs that had an error', ok: () => Store.count('fixed') >= 10 },
+  { id: 'run100', e: '▶️', n: 'Run It Again', d: 'Run your code 100 times', ok: () => Store.count('runs') >= 100 },
   { id: 'perfect', e: '💎', n: 'Flawless', d: 'Get every answer right in a quiz', ok: () => Store.count('perfect') > 0 },
-  { id: 'perfect10', e: '👑', n: 'Quiz Royalty', d: 'Get 10 perfect quizzes', ok: () => Store.count('perfect') >= 10 },
-  { id: 'boss1', e: '🥇', n: 'Boss Beater', d: 'Win a boss quiz', ok: () => bossCount() >= 1 },
+  { id: 'perfect10', e: '👑', n: 'Perfectionist', d: 'Get 10 perfect quizzes', ok: () => Store.count('perfect') >= 10 },
+  { id: 'boss1', e: '🥇', n: 'Boss Down', d: 'Win a boss quiz', ok: () => bossCount() >= 1 },
   { id: 'boss8', e: '🏆', n: 'Code Champion', d: 'Beat 8 bosses', ok: () => bossCount() >= 8 },
   { id: 'streak3', e: '🔥', n: 'Warming Up', d: 'Play 3 days in a row', ok: () => Store.streak() >= 3 },
   { id: 'streak7', e: '☄️', n: 'Week on Fire', d: 'Play 7 days in a row', ok: () => Store.streak() >= 7 },
   { id: 'games', e: '🎮', n: 'Game On', d: 'Play all four minigames', ok: () => Object.keys(GAMES).every(g => Store.count('g:' + g) > 0) },
-  { id: 'robot', e: '🤖', n: 'Robot Whisperer', d: 'Solve every Robot Path level', ok: () => Store.best('robot') >= ROBOT_LEVELS.length },
+  { id: 'robot', e: '🤖', n: 'Robot Pilot', d: 'Solve every Robot Path level', ok: () => Store.best('robot') >= ROBOT_LEVELS.length },
   { id: 'rush15', e: '⚡', n: 'Quick Thinker', d: 'Get 15 right in one Output Rush', ok: () => Store.best('rush') >= 15 },
   { id: 'wonder8', e: '✨', n: 'Curious Mind', d: 'Collect 8 Wonder Cards', ok: () => wondersFound() >= 8 },
   { id: 'wonderall', e: '🔮', n: 'Know-It-All', d: 'Collect every Wonder Card', ok: () => wondersFound() >= WONDERS.length },
-  { id: 'packs10', e: '🗝️', n: 'Treasure Hunter', d: 'Open 10 card packs', ok: () => Store.count('opened') >= 10 },
-  { id: 'legend', e: '🌟', n: 'Legendary!', d: 'Find a legendary Wonder Card', ok: () => WONDERS.some(w => w.r === 4 && owned(w)) },
+  { id: 'packs10', e: '🗝️', n: 'Collector', d: 'Open 10 card packs', ok: () => Store.count('opened') >= 10 },
+  { id: 'legend', e: '🌟', n: 'Legendary', d: 'Find a legendary Wonder Card', ok: () => WONDERS.some(w => w.r === 4 && owned(w)) },
   { id: 'cards10', e: '🃏', n: 'Card Expert', d: 'Get 10 out of 10 in a card quiz', ok: () => Store.count('cards10') > 0 },
   { id: 'review', e: '🧠', n: 'Memory Keeper', d: 'Finish 5 reviews', ok: () => Store.count('reviews') >= 5 },
 ];

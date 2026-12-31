@@ -130,14 +130,14 @@ function createAppBench({ code, goals, onPass, onChange, onRun, saveKey, name = 
   }
   async function drop(n) { if (await dialog(`Delete ${n}?`, h('p', {}, 'Everything in this file will be gone.'), [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, kind: 'danger' }]) && !gone) { eds[n].el.remove(); delete eds[n]; if (page === n) page = 'index.html'; pick('index.html'); changed(); } }
   const drawGoals = res => list && list.replaceChildren(...goals.map(([g], i) => h('li', { class: res && res[i].ok ? 'done' : '' }, h('span', { class: 'tick' }, res && res[i].ok ? '✓' : ''), h('span', {}, rich(g)))));
-  function oops(x) { if (note.querySelector('.oops')) return; if (eds[x.file]) eds[x.file].mark(x.line); note.replaceChildren(h('div', { class: 'oops' }, h('b', {}, x.file ? `Oops! Look at ${x.line ? `line ${x.line} of ` : ''}${x.file}` : 'Oops!'), h('p', {}, rich(x.msg)), x.raw && h('small', {}, `The browser says: ${x.raw}`))); }
+  function oops(x) { if (note.querySelector('.oops')) return; if (eds[x.file]) eds[x.file].mark(x.line); note.replaceChildren(h('div', { class: 'oops' }, h('b', {}, x.file ? `Error in ${x.line ? `line ${x.line} of ` : ''}${x.file}` : 'Oops!'), h('p', {}, rich(x.msg)), x.raw && h('small', {}, `The browser says: ${x.raw}`))); }
   function open() { const f = files(), nv = AppRun.frame('page-view'); address.textContent = 'my-app.com/' + (page === 'index.html' ? '' : page); out.replaceChildren(); out.hidden = true; nv.srcdoc = AppRun.build(f, { page, saved }); view.replaceWith(nv); view = nv; }
   function show() {
     clearTimeout(t); if (gone) return; const mine = ++turn, text = value(), f = files(); note.replaceChildren(); Object.values(eds).forEach(e => e.mark(0)); if (f[page] === undefined) page = 'index.html';
     const bad = AppRun.problems(f, page); if (bad.length) oops(bad[0]); open();
     if (goals) AppRun.goals(goals, text).then(res => { if (mine !== turn || gone) return; drawGoals(res); if (res.every(r => r.ok)) onPass && onPass(text); });
   }
-  function run() { onRun && onRun(value()); Sound.play('tap'); page = 'index.html'; show(); if (holder.getBoundingClientRect().bottom > innerHeight) holder.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+  function run() { onRun && onRun(value()); Sound.play('tap'); page = 'index.html'; show(); if (!showOutput(box) && holder.getBoundingClientRect().bottom > innerHeight) holder.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
   const hear = e => {
     if (e.source !== view.contentWindow) return; const d = e.data;
     if (d.t === 'say') { out.hidden = false; out.append(h('p', {}, String(d.v))); out.scrollTop = out.scrollHeight; }

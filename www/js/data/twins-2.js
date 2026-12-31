@@ -98,7 +98,7 @@ Object.assign(window.TWINS, {
 'web-screens/0': {
   0: ['A box is 600 pixels wide. A picture in it has `width: 50%`. How wide is the picture?', ['300 pixels', '50 pixels', '600 pixels', '550 pixels'], '50% is half of the space it’s in.'],
   1: ['Your text gets much too wide on a big screen. What do you add?', ['max-width: 700px;', 'min-width: 700px;', 'height: 700px;', 'gap: 700px;'], 'max-width is the widest it can get. On small screens it still shrinks.'],
-  2: ['Which box fits on **every** screen?', ['.b', '.a', '.c', 'None of them'], '100% is always just as wide as the space there is.', '.a { width: 800px; }\n.b { width: 100%; }\n.c { min-width: 800px; }'],
+  2: ['Which box fits on **every** screen?', ['.b', '.a', '.c', 'None of them'], '100% is always just as wide as the space there is.', '.a { width: 800px; }\n.b { width: 100%; }\n.c { width: 900px; }'],
 },
 'web-screens/1': {
   0: ['What color is the page on a computer that’s 1200 pixels wide?', ['Gold', 'Navy', 'Black', 'Gold and navy'], '1200 is more than 600, so the @media part doesn’t count.', 'body { background: gold; }\n\n@media (max-width: 600px) {\n  body { background: navy; }\n}'],

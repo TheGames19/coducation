@@ -1,6 +1,6 @@
 # Coducation
 
-Learn to code. Build programs. A coding app for kids (9 to 13) in blue and white, for phones and computers.
+Learn to code. Build programs. A coding app for ages 10 to 14, in blue and white, for phones and computers.
 
 ## Run it
 
@@ -22,11 +22,13 @@ The first time on a new computer: `cd server`, `npm install`, `npm run secrets`,
 
 Web Apps opens after the final bosses of JavaScript and HTML + CSS.
 
-Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A missed quiz question shows the answer and why. At the end it comes back a bit different, so the answer can't just be remembered. **💡 Help me** reads the learner's code and hints at what to fix next, without saying the same thing twice. New players take a short starting quiz that finds their level in a course. If they say they've never coded, they skip it and start at Unit 1. Everyone new to Blocks starts with one lesson on how the block editor works.
+Each unit has 4 or 5 lessons (cards that explain and show, 2 challenges, a quiz), a project and a boss quiz. A quiz only asks about its own lesson, and Review and the minigames only about lessons already learned. A missed quiz question shows the answer and why. At the end it comes back a bit different, so the answer can't just be remembered. **💡 Help me** reads the learner's code and hints at what to fix next, without saying the same thing twice. New players take a short starting quiz that finds their level in a course. If they say they've never coded, they skip it and start at Unit 1. Everyone new to Blocks starts with one lesson on how the block editor works.
 
 Every unit also has two treasure chests. Each one holds a pack of 3 **Wonder Cards**: true facts with a rarity. There are 111 to collect, and a quiz on the ones you own.
 
 There is a **daily challenge** in every course (the first one solved each day wins a pack), and a **certificate** to print for each finished course.
+
+**Adventure** (`/world`) is a test of a new way to learn: one map to walk around instead of a list of lessons. So far it has the first Blocks unit. It uses the same lessons and saved progress as the Learn page. You walk by tapping a place, with the arrow keys, or with a joystick on touch screens. Lessons end in a battle with questions, and so does the unit (the boss).
 
 Any project can be **shared with a link**. The whole project is inside the link, so nothing is uploaded and nobody needs an account to open it. The link keeps the project as it was when it was shared.
 
@@ -35,6 +37,7 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
 ## Where things are
 
 - `www/`: the app. Plain HTML, CSS and JavaScript, with no build step.
+  - `js/icons.js`, `js/data/icons.js`: emoji in the app's own text are drawn as icons (ours, and [Phosphor](https://phosphoricons.com), MIT), so they look the same everywhere. A learner's code and output keep real emoji: use `raw()`.
   - `js/data/`: the lessons. `units-blocks.js` explains how to write one.
   - `js/courses.js`: the list of courses.
   - `js/blocks.js`: the blocks, and how they turn into code.
@@ -47,6 +50,7 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
   - `js/data/daily.js`: the daily challenges. `js/daily.js` picks today's and gives the prize.
   - `js/share.js`: share links. `js/certificate.js`: certificates.
   - `js/data/wonders.js`: the Wonder Cards. `js/wonders.js` has the chests, packs and card quiz.
+  - `js/world.js`: the adventure's map, quests and what your code does there. `js/battle.js`: the glitch battles. `js/data/worlds.js`: Bit Valley’s look and story. Don't use a block color's name (talk, draw, loop...) as a CSS class: Blockly puts those on its blocks.
   - `js/pagepics.js`: the picture questions in Output Rush for HTML + CSS.
   - `js/admin.js`: the admin's testing tools.
   - `js/load.js`: the list of scripts. Add a new file there and in `sw.js`.
@@ -83,4 +87,4 @@ A recovery email is optional and saved, but nothing sends email yet, so a lost p
 
 ## Thanks to
 
-[Blockly](https://github.com/google/blockly) (Apache 2.0) for the blocks and [Skulpt](https://skulpt.org) (MIT) for Python. Their licences are in `www/js/lib/`.
+[Phosphor Icons](https://phosphoricons.com) (MIT) for most icons, [Space Grotesk](https://github.com/floriankarsten/space-grotesk) (OFL) for headings, [Blockly](https://github.com/google/blockly) (Apache 2.0) for the blocks and [Skulpt](https://skulpt.org) (MIT) for Python. Their licences are in `www/js/lib/`.

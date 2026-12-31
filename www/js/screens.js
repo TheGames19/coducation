@@ -23,7 +23,7 @@ blocks: [
   { e: '📄', n: 'Blank', d: 'Start from nothing', c: '[]' },
   { e: '💬', n: 'Chatbot', d: 'It asks and answers', c: JSON.stringify([['set', 'name', ['ask', 'Hi! What is your name?']], ['say', ['join', 'Nice to meet you, ', { v: 'name' }]], ['set', 'mood', ['ask', 'How are you today?']], ['ifelse', ['=', { v: 'mood' }, 'good'], [['say', 'Hooray!']], [['say', 'Tell me more...']]]]) },
   { e: '🎨', n: 'Picture', d: 'A scene to change', c: JSON.stringify([['clear', 'skyblue'], ['box', 0, 220, 400, 80, 'green'], ['circle', 340, 50, 30, 'gold'], ['stamp', '🏠', 200, 190, 100], ['repeat', 6, [['stamp', '🌷', ['random', 20, 380], 260, 30]]]]) },
-  { e: '🚀', n: 'Space game', d: 'Fly with the arrow keys', c: JSON.stringify([['set', 'x', 200], ['set', 'rock', 0], ['set', 'score', 0], ['forever', [['if', ['key', 'left'], [['change', 'x', -7]]], ['if', ['key', 'right'], [['change', 'x', 7]]], ['change', 'rock', 8], ['if', ['>', { v: 'rock' }, 320], [['set', 'rock', -20], ['change', 'score', 1]]], ['clear', 'navy'], ['stamp', '☄️', 200, { v: 'rock' }, 45], ['stamp', '🚀', { v: 'x' }, 250, 45], ['if', ['and', ['>', { v: 'rock' }, 220], ['and', ['>', { v: 'x' }, 165], ['<', { v: 'x' }, 235]]], [['say', ['join', 'Crash! Score: ', { v: 'score' }]], ['stop']]]]]]) },
+  { e: '🚀', n: 'Space game', d: 'Fly with the arrow keys or buttons', c: JSON.stringify([['set', 'x', 200], ['set', 'rock', 0], ['set', 'score', 0], ['forever', [['if', ['key', 'left'], [['change', 'x', -7]]], ['if', ['key', 'right'], [['change', 'x', 7]]], ['change', 'rock', 8], ['if', ['>', { v: 'rock' }, 320], [['set', 'rock', -20], ['change', 'score', 1]]], ['clear', 'navy'], ['stamp', '☄️', 200, { v: 'rock' }, 45], ['stamp', '🚀', { v: 'x' }, 250, 45], ['if', ['and', ['>', { v: 'rock' }, 220], ['and', ['>', { v: 'x' }, 165], ['<', { v: 'x' }, 235]]], [['say', ['join', 'Crash! Score: ', { v: 'score' }]], ['stop']]]]]]) },
 ],
 web: [
   { e: '📄', n: 'Blank', d: 'Start from nothing', c: joinPage({ html: '<h1>My page</h1>\n', css: '', js: '' }) },
@@ -48,17 +48,18 @@ const Screens = {
   share: page => sharedPage(page),
   signin: () => signInPage(),
   wonders: () => wondersPage(),
+  world: page => World.screen(page),
   admin: () => (Sync.admin ? adminPage() : null),
 
   welcome() {
     let face = Math.floor(Math.random() * FACES.length);
     const name = h('input', { class: 'field', maxlength: '16', placeholder: 'A nickname', 'aria-label': 'Your nickname', autocomplete: 'off' });
     const picks = facePicker(face, f => { face = f; });
-    const go = e => { e.preventDefault(); if (!name.value.trim()) { name.focus(); return toast('Type a nickname first!', '✏️'); } if (!Store.addPlayer(name.value, face)) return toast('This device is full of players!', '🙈'); Sound.play('win'); App.go('home'); };
+    const go = e => { e.preventDefault(); if (!name.value.trim()) { name.focus(); return toast('Type a nickname first', '✏️'); } if (!Store.addPlayer(name.value, face)) return toast('This device has no room for more players.', '🙈'); Sound.play('win'); App.go('home'); };
     const players = Store.alive();
-    return h('form', { class: 'welcome', onsubmit: go }, bitsy('wow', 'huge'), h('h1', {}, players.length ? 'New coder!' : 'Welcome to Coducation!'), h('p', { class: 'tagline' }, TAGLINE),
-      h('p', {}, 'Learn to code, play games and build your own programs. What should I call you?'), name,
-      h('p', { class: 'hint' }, 'A nickname is best. You don’t need your real name.'), h('h3', {}, 'Pick a buddy'), picks, h('button', { class: 'btn wide' }, 'Let’s go!'),
+    return h('form', { class: 'welcome', onsubmit: go }, byteFace('wow', 'huge'), h('h1', {}, players.length ? 'New player' : 'Welcome to Coducation'), h('p', { class: 'tagline' }, TAGLINE),
+      h('p', {}, 'Learn real code and build your own games, sites and apps. What should we call you?'), name,
+      h('p', { class: 'hint' }, 'Use a nickname, not your real name.'), h('h3', {}, 'Pick your avatar'), picks, h('button', { class: 'btn wide' }, 'Start'),
       players.length ? h('div', { class: 'who' }, h('p', {}, 'Or keep playing as'), players.map(p => h('button', { type: 'button', class: 'opt chip', onclick: () => { Store.switchTo(p.id); App.go('home'); } }, FACES[p.face], ' ', p.name))) : h('button', { type: 'button', class: 'link', onclick: signOut }, `Not ${Sync.user}? Sign out`));
   },
 
@@ -66,15 +67,15 @@ const Screens = {
   level(page, course) {
     const again = Store.placed.length > 0, opt = (e, t, d, go) => h('button', { class: 'step', onclick: go }, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, t), h('small', {}, d)));
     const box = h('div', { class: 'welcome level' }), /** to: what the Back button does */ show = (to, ...k) => { box.replaceChildren(...[to && h('button', { class: 'back', onclick: to }, '‹ Back'), ...k].filter(Boolean)); scrollTo(0, 0); };
-    const been = (c, to) => show(to, bitsy('happy', 'huge'), h('h1', {}, `${c.e} ${c.full}`), h('p', {}, 'A few quick questions so your lessons aren’t too easy or too hard. They change as you answer. There’s no score, and “I’m not sure yet” is a great answer.'), h('h3', {}, c.ask || `Have you used ${c.n === 'Blocks' ? 'block coding' : c.n} before?`),
+    const been = (c, to) => show(to, byteFace('happy', 'huge'), h('h1', {}, `${c.e} ${c.full}`), h('p', {}, 'A few quick questions so your lessons aren’t too easy or too hard. They change as you answer. There’s no score, and “I’m not sure yet” is a great answer.'), h('h3', {}, c.ask || `Have you used ${c.n === 'Blocks' ? 'block coding' : c.n} before?`),
       h('div', { class: 'steps' }, opt('🌱', 'Never', 'I’ll start at the very beginning', () => startAtBeginning(c.id)), opt('🌿', 'A little', 'I’ve tried it once or twice', () => startPlacement(c.id, Math.min(1, unitsOf(c.id).length - 1))), opt('🌳', 'Quite a bit', 'I’ve made things with it', () => startPlacement(c.id, c.mid))), h('button', { class: 'btn small ghost', onclick: () => startAtBeginning(c.id) }, 'Skip the quiz and start at the beginning'));
-    const pick = (first, to) => show(to, bitsy('happy', 'huge'), h('h1', {}, 'What do you want to learn?'), h('p', {}, 'You can do all of them, one at a time or mixed together.'), h('div', { class: 'steps' }, COURSES.filter(c => !first || (c.id !== 'blocks' && courseOpen(c.id))).map(c => opt(courseOpen(c.id) ? c.e : '🔒', c.full, courseOpen(c.id) ? c.d : whyLocked(c.id), () => (first ? startPlacement(c.id, Math.min(first, unitsOf(c.id).length - 1)) : courseOpen(c.id) ? been(c, () => pick(0, to)) : toast(whyLocked(c.id), '🔒'))))),
+    const pick = (first, to) => show(to, byteFace('happy', 'huge'), h('h1', {}, 'What do you want to learn?'), h('p', {}, 'You can do all of them, one at a time or mixed together.'), h('div', { class: 'steps' }, COURSES.filter(c => !first || (c.id !== 'blocks' && courseOpen(c.id))).map(c => opt(courseOpen(c.id) ? c.e : '🔒', c.full, courseOpen(c.id) ? c.d : whyLocked(c.id), () => (first ? startPlacement(c.id, Math.min(first, unitsOf(c.id).length - 1)) : courseOpen(c.id) ? been(c, () => pick(0, to)) : toast(whyLocked(c.id), '🔒'))))),
       h('p', { class: 'hint' }, 'Not sure? JavaScript and Python are great for games. HTML + CSS is great for making things look good.' + (first ? '' : ' Web Apps uses both, so it opens after you beat their final bosses.')), first && h('button', { class: 'link', onclick: () => startPlacement('blocks', 1) }, 'I’d rather use blocks'));
     if (courseById(course) && !courseOpen(course)) { toast(whyLocked(course), '🔒'); if (again) return null; }
     if (courseById(course) && courseOpen(course)) been(courseById(course), () => App.go(again ? 'learn' : 'level')); else if (again) pick(0, () => App.go('home'));
     else start();
     /** The first question for someone new. Back lets them change their nickname. */
-    function start() { const me = Store.me(), empty = !Object.keys(me.stops).length && !Object.keys(me.xp).length; show(empty && (() => { Store.removePlayer(me.id); App.go('welcome'); }), bitsy('happy', 'huge'), h('h1', {}, 'Let’s find your level!'), h('p', {}, 'A few quick questions so your lessons aren’t too easy or too hard. They change as you answer. There’s no score, and “I’m not sure yet” is a great answer.'), h('h3', {}, 'Have you coded before?'),
+    function start() { const me = Store.me(), empty = !Object.keys(me.stops).length && !Object.keys(me.xp).length; show(empty && (() => { Store.removePlayer(me.id); App.go('welcome'); }), byteFace('happy', 'huge'), h('h1', {}, 'Let’s find your level'), h('p', {}, 'A few quick questions so your lessons aren’t too easy or too hard. They change as you answer. There’s no score, and “I’m not sure yet” is a great answer.'), h('h3', {}, 'Have you coded before?'),
       h('div', { class: 'steps' }, opt('🌱', 'Never', 'We’ll start with blocks. No typing!', () => startAtBeginning('blocks')), opt('🌿', 'A little', 'I’ve used Scratch or other blocks', () => startPlacement('blocks', 1)), opt('🌳', 'I can type some code', 'I’ll pick a real coding language', () => pick(1, start)))); }
     return box;
   },
@@ -84,14 +85,15 @@ const Screens = {
     if (!Store.count('intro')) page.after(() => { Store.bump('intro'); Store.save(); howItWorks(); });
     const finished = mine && courseDone(c.id), more = COURSES.filter(x => !Store.place(x.id) && courseOpen(x.id));
     return h('div', { class: 'home' },
-      h('section', { class: 'card hello' }, bitsy(xp >= GOAL ? 'wow' : 'happy'), h('div', {}, h('h1', {}, `Hi, ${me.name}!`), h('p', {}, xp >= GOAL ? 'You reached today’s goal. Amazing!' : xp ? `${GOAL - xp} XP to go for today’s goal.` : 'What shall we build today?'), bar(Math.min(1, xp / GOAL)), h('p', { class: 'hint' }, `Today: ${xp} of ${GOAL} XP`), h('button', { class: 'btn small ghost', onclick: howItWorks }, '❓ How it works'))),
+      h('section', { class: 'card hello' }, byteFace(xp >= GOAL ? 'wow' : 'happy'), h('div', {}, h('h1', {}, `Hey, ${me.name}`), h('p', {}, xp >= GOAL ? 'Today’s goal: done. Nice work.' : xp ? `${GOAL - xp} XP to go for today’s goal.` : 'What are you building today?'), bar(Math.min(1, xp / GOAL)), h('p', { class: 'hint' }, `Today: ${xp} of ${GOAL} XP`), h('button', { class: 'btn small ghost', onclick: howItWorks }, '❓ How it works'))),
+      (c.id === 'blocks' || Sync.admin) && World.tile(),
       h('section', {}, h('h2', {}, 'Your courses'), h('div', { class: 'courses', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => { Store.course = x.id; Sound.play('pop'); App.render(); } }, h('span', { class: 'e' }, x.e), h('b', {}, x.n), !courseOpen(x.id) ? h('small', {}, '🔒 Locked') : Store.place(x.id) ? bar(lessonCount(x.id) / lessonTotal(x.id)) : h('small', {}, 'New'))))),
       h('section', { class: 'quick' },
         mine ? next && h('button', { class: 'tile main', onclick: () => App.go(next.to) }, h('span', { class: 'e' }, UNITS[next.u].e), h('b', {}, lessonCount(c.id) ? 'Keep going' : 'Start learning'), h('small', {}, `${UNITS[next.u].n}: ${next.label}`)) : !open ? h('button', { class: 'tile main', onclick: () => App.go('learn') }, h('span', { class: 'e' }, '🔒'), h('b', {}, `${c.n} is locked`), h('small', {}, whyLocked(c.id))) : h('button', { class: 'tile main', onclick: () => App.go('level/' + c.id) }, h('span', { class: 'e' }, c.e), h('b', {}, `Start ${c.n}`), h('small', {}, c.d)),
         finished && h('button', { class: 'tile main', onclick: () => App.go('level') }, h('span', { class: 'e' }, '🎓'), h('b', {}, 'Course finished!'), h('small', {}, more.length ? `Next up: ${more.map(x => x.n).join(' or ')}` : 'You’ve started them all. Build something big!')),
         mine && Daily.tile(),
         h('button', { class: 'tile', onclick: () => App.go('wonders') }, h('span', { class: 'e' }, '✨'), h('b', {}, 'Wonder Cards'), h('small', {}, packsLeft() ? `${plural(packsLeft(), 'pack')} to open!` : `${wondersFound()} of ${WONDERS.length} collected`)),
-        h('button', { class: 'tile', onclick: () => App.go('review') }, h('span', { class: 'e' }, '🧠'), h('b', {}, 'Review'), h('small', {}, due ? `${due} ready to practice` : 'All caught up!')),
+        h('button', { class: 'tile', onclick: () => App.go('review') }, h('span', { class: 'e' }, '🧠'), h('b', {}, 'Review'), h('small', {}, due ? `${due} ready to practice` : 'All caught up')),
         h('button', { class: 'tile', onclick: () => startGame(d.game, { daily: d.key }) }, h('span', { class: 'e' }, GAMES[d.game].e), h('b', {}, 'Game of the day'), h('small', {}, done ? 'Done! Play again?' : `${GAMES[d.game].name}, +50 XP`))),
       ideOpen() && h('button', { class: 'tile main ide-tile', onclick: () => App.go('ide') }, h('span', { class: 'e' }, '💻'), h('b', {}, 'Coducation IDE'), h('small', {}, 'Build bigger apps with pro tools')),
       dailyFact());
@@ -116,9 +118,9 @@ const Screens = {
     const lang = [pickLang, Store.course].find(c => courseById(c) && courseOpen(c)) || 'js';
     const list = Store.programs();
     const make = t => { const id = Store.newId(); if (!Store.saveProgram(id, t.n === 'Blank' ? 'My program' : 'My ' + t.n.toLowerCase(), t.c, lang)) return toast('You have a lot of programs! Delete one first.', '📦'); if (t.n === 'Blank') { Store.bump('own'); Store.save(); checkBadges(); } App.go('program/' + id); };
-    return h('div', {}, h('h1', {}, 'Build'), h('p', {}, 'Make anything you like. Everything saves by itself.'),
+    return h('div', {}, h('h1', {}, 'Build'), h('p', {}, 'Make whatever you want. It saves as you go.'),
       h('h2', {}, 'Start something new'), h('div', { class: 'courses small', role: 'group', 'aria-label': 'Language' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x.id === lang), onclick: () => (courseOpen(x.id) ? App.go('build/' + x.id) : toast(whyLocked(x.id), '🔒')) }, h('span', { class: 'e' }, courseOpen(x.id) ? x.e : '🔒'), h('b', {}, x.n)))), h('div', { class: 'regions templates' }, TEMPLATES[lang].map(t => h('button', { class: 'region', onclick: () => make(t) }, h('span', { class: 'e' }, t.e), h('b', {}, t.n), h('small', {}, t.d)))),
-      h('h2', {}, 'My programs'), list.length ? h('div', { class: 'games' }, list.map(p => { const pr = UNITS.findIndex(u => 'project-' + u.id === p.id); return h('div', { class: 'prog-card' }, h('button', { class: 'game', onclick: () => App.go((p.id.startsWith('ide-') ? 'ide/' : 'program/') + p.id) }, h('span', { class: 'e' }, pr >= 0 ? UNITS[pr].project.e : p.id.startsWith('ide-') ? '💻' : courseById(p.lang).e), h('b', {}, p.name), h('small', {}, `${courseById(p.lang).n} · ${ago(p.t)}`)), h('button', { class: 'prog-del', title: 'Delete', 'aria-label': `Delete ${p.name}`, onclick: async () => { if (await askDelete(p.id, p.name)) { App.render(); toast(`Deleted ${p.name}`, '🗑️'); } } }, '🗑️')); })) : h('section', { class: 'card hello' }, bitsy('happy'), h('p', {}, 'Nothing here yet. Pick a starter above and press Run!')));
+      h('h2', {}, 'My programs'), list.length ? h('div', { class: 'games' }, list.map(p => { const pr = UNITS.findIndex(u => 'project-' + u.id === p.id); return h('div', { class: 'prog-card' }, h('button', { class: 'game', onclick: () => App.go((p.id.startsWith('ide-') ? 'ide/' : 'program/') + p.id) }, h('span', { class: 'e' }, pr >= 0 ? UNITS[pr].project.e : p.id.startsWith('ide-') ? '💻' : courseById(p.lang).e), h('b', {}, p.name), h('small', {}, `${courseById(p.lang).n} · ${ago(p.t)}`)), h('button', { class: 'prog-del', title: 'Delete', 'aria-label': `Delete ${p.name}`, onclick: async () => { if (await askDelete(p.id, p.name)) { App.render(); toast(`Deleted ${p.name}`, '🗑️'); } } }, '🗑️')); })) : h('section', { class: 'card hello' }, byteFace('happy'), h('p', {}, 'Nothing here yet. Pick a starter above and press Run!')));
   },
 
   program(page, id) {
@@ -133,13 +135,13 @@ const Screens = {
   },
 
   games() {
-    return h('div', {}, h('h1', {}, 'Minigames'), h('p', {}, 'Quick games to sharpen your coding brain.'), h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'game' + (gameOpen(id) ? '' : ' shut'), onclick: () => (gameOpen(id) ? startGame(id) : toast('Start a JavaScript, HTML + CSS or Python course to hunt bugs!', '🔒')) }, h('span', { class: 'e' }, g.e), h('b', {}, g.name), h('small', {}, g.how), Store.best(id) > 0 && h('span', { class: 'pill' }, id === 'robot' ? `${Store.best(id)} of ${ROBOT_LEVELS.length} levels` : `Best: ${Store.best(id)}`)))));
+    return h('div', {}, h('h1', {}, 'Minigames'), h('p', {}, 'Quick games that sharpen your coding.'), h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'game' + (gameOpen(id) ? '' : ' shut'), onclick: () => (gameOpen(id) ? startGame(id) : toast(gameWhy(id), '🔒')) }, h('span', { class: 'e' }, g.e), h('b', {}, g.name), h('small', {}, g.how), Store.best(id) > 0 && h('span', { class: 'pill' }, id === 'robot' ? `${Store.best(id)} of ${ROBOT_LEVELS.length} levels` : `Best: ${Store.best(id)}`)))));
   },
 
   review() {
     const n = Q.dueCount(), seen = Object.keys(Store.me().skills).length;
-    return h('div', { class: 'center' }, bitsy(n ? 'happy' : 'wow', 'huge'), h('h1', {}, n ? 'Time to review!' : seen ? 'All caught up!' : 'Nothing here yet'),
-      h('p', {}, n ? `${plural(n, 'thing')} you’ve learned ${n === 1 ? 'is' : 'are'} ready to practice. Things you miss come back sooner, and things you know come back later.` : seen ? 'More will be ready tomorrow or later. Go learn something new!' : 'Take a quiz first. Then I’ll help you remember what you learned.'),
+    return h('div', { class: 'center' }, byteFace(n ? 'happy' : 'wow', 'huge'), h('h1', {}, n ? 'Time to review!' : seen ? 'All caught up' : 'Nothing here yet'),
+      h('p', {}, n ? `${plural(n, 'thing')} you’ve learned in ${courseById(Store.course).n} ${n === 1 ? 'is' : 'are'} ready to practice. Things you miss come back sooner, and things you know come back later.` : seen ? 'More will be ready tomorrow or later. Go learn something new!' : 'Take a quiz first. Then I’ll help you remember what you learned.'),
       n ? h('button', { class: 'btn', onclick: startReview }, `Review ${Math.min(n, 10)} now`) : h('button', { class: 'btn', onclick: () => App.go('home') }, 'Go learning'));
   },
 
@@ -178,9 +180,9 @@ function readCard() {
   if (!Speak.ok) return null;
   const sw = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(Speak.on), 'aria-label': 'Read everything by itself', onclick() { Speak.on = !Speak.on; this.setAttribute('aria-checked', Speak.on); Sound.play('pop'); } });
   const speed = h('div', { class: 'seg', role: 'group', 'aria-label': 'Reading speed' }), drawSpeed = () => speed.replaceChildren(...['slow', 'normal', 'fast'].map(k => h('button', { 'aria-pressed': String(Speak.rate === k), onclick() { Speak.rate = k; drawSpeed(); } }, k[0].toUpperCase() + k.slice(1)))); drawSpeed();
-  const box = h('div', {}), drawVoices = () => { const l = Speak.voices(); box.replaceChildren(l.length > 1 ? h('label', { class: 'line' }, h('span', {}, 'Voice'), h('select', { class: 'field', onchange() { Speak.voice = this.value; Speak.say('Hi! I’m Bitsy. How do I sound?'); } }, h('option', { value: '' }, 'Best one'), l.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === Speak.voice }, v.name.replace(/^Microsoft |^Google /, '') + (v.localService ? '' : ' (needs internet)'))))) : ''); }; drawVoices();
+  const box = h('div', {}), drawVoices = () => { const l = Speak.voices(); box.replaceChildren(l.length > 1 ? h('label', { class: 'line' }, h('span', {}, 'Voice'), h('select', { class: 'field', onchange() { Speak.voice = this.value; Speak.say('Hi! I’m Byte. How do I sound?'); } }, h('option', { value: '' }, 'Best one'), l.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === Speak.voice }, v.name.replace(/^Microsoft |^Google /, '') + (v.localService ? '' : ' (needs internet)'))))) : ''); }; drawVoices();
   speechSynthesis.onvoiceschanged = drawVoices; // some browsers only know their voices after a moment
-  return h('section', { class: 'card' }, h('h2', {}, 'Read aloud'), h('p', { class: 'hint' }, 'Tap 🔊 next to a card, a question or a hint to hear it.'), h('div', { class: 'line' }, h('span', {}, 'Read everything by itself'), sw), speed, box, h('p', { class: 'hint' }, /Edg\//.test(navigator.userAgent) ? 'The voices marked “natural” sound the most like a person.' : 'Sounds like a robot? Microsoft Edge has free voices that sound like real people.'), h('div', { class: 'line' }, h('span', {}, 'Try it'), Speak.button('Hi! I’m Bitsy. Let’s write some code together.')));
+  return h('section', { class: 'card' }, h('h2', {}, 'Read aloud'), h('p', { class: 'hint' }, 'Tap 🔊 next to a card, a question or a hint to hear it.'), h('div', { class: 'line' }, h('span', {}, 'Read everything by itself'), sw), speed, box, h('p', { class: 'hint' }, /Edg\//.test(navigator.userAgent) ? 'The voices marked “natural” sound the most like a person.' : 'Sounds like a robot? Microsoft Edge has free voices that sound like real people.'), h('div', { class: 'line' }, h('span', {}, 'Try it'), Speak.button('Hi! I’m Byte. Let’s write some code together.')));
 }
 async function askDelete(id, name, before) {
   if (!(await dialog(`Delete ${name}?`, h('p', {}, 'This deletes the program for good, on all your devices.'), [{ label: 'Keep it', value: false }, { label: 'Delete', value: true, kind: 'danger' }]))) return false;
@@ -210,11 +212,11 @@ function learnPage(page, c, goal) {
   };
   const units = unitsOf(c.id).map(unit);
   if (page.fresh) page.after(() => { const to = goal < 0 || (next && next.u === goal) ? here : spot; if (to && (goal >= 0 || to.getBoundingClientRect().bottom > innerHeight - 100)) to.scrollIntoView({ block: to === spot ? 'start' : 'center' }); });
-  return h('div', { class: 'learn-page' }, h('h1', {}, 'Learn'),
+  return h('div', { class: 'learn-page' }, h('h1', {}, 'Learn'), c.id === 'blocks' && World.tile(),
     h('div', { class: 'courses small', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => pick(x) }, h('span', { class: 'e' }, courseOpen(x.id) ? x.e : '🔒'), h('b', {}, x.n)))),
     !open ? h('section', { class: 'card hello' }, h('span', { class: 'big-num' }, '🔒'), h('div', {}, h('h2', {}, `${c.n} is locked`), h('p', {}, `${c.d} Beat these final bosses to open it:`), h('ul', { class: 'needs' }, c.needs.map(n => { const f = UNITS[unitsOf(n).at(-1)], ok = finalBeaten(n); return h('li', { class: ok ? 'ok' : '' }, h('span', {}, `${ok ? '✓' : '👑'} ${courseById(n).n}: ${f.n}`), !ok && h('button', { class: 'btn small', onclick: () => App.go('unit/' + f.id) }, 'Go there')); })))) : mine ? h('div', { class: 'learn-info-row' }, h('span', { class: 'pill' }, `${lessonCount(c.id)} of ${lessonTotal(c.id)} lessons`), h('button', { class: 'link', onclick: () => App.go('level/' + c.id) }, 'Too easy or too hard?'))
-      : h('section', { class: 'card hello' }, bitsy('happy'), h('div', {}, h('h2', {}, c.full), h('p', {}, c.d), h('button', { class: 'btn', onclick: () => App.go('level/' + c.id) }, `Start ${c.n}`))),
-    units, mine && courseDone(c.id) && h('section', { class: 'card hello' }, bitsy('wow'), h('div', {}, h('h2', {}, 'Course finished!'), h('p', {}, 'You beat every boss. Pick another course at the top, or build something big.'), h('button', { class: 'btn small', onclick: () => App.go('certificate/' + c.id) }, '📜 Get your certificate'))),
+      : h('section', { class: 'card hello' }, byteFace('happy'), h('div', {}, h('h2', {}, c.full), h('p', {}, c.d), h('button', { class: 'btn', onclick: () => App.go('level/' + c.id) }, `Start ${c.n}`))),
+    units, mine && courseDone(c.id) && h('section', { class: 'card hello' }, byteFace('wow'), h('div', {}, h('h2', {}, 'Course finished!'), h('p', {}, 'You beat every boss. Pick another course at the top, or build something big.'), h('button', { class: 'btn small', onclick: () => App.go('certificate/' + c.id) }, '📜 Get your certificate'))),
     c.id === 'apps' && h('section', { class: 'card hello' }, h('span', { class: 'big-num' }, '💻'), h('div', {}, h('h2', {}, 'Coducation IDE'), h('p', {}, ideOpen() ? 'Ready for more? Build bigger apps, with files, tabs, a browser and a terminal like the pros use.' : 'Finish this course to open it: bigger apps, with files, tabs, a browser and a terminal like the pros use.'), h('button', { class: 'btn small', onclick: () => App.go('ide') }, ideOpen() ? 'Open the IDE' : 'Take a look'))));
 }
 function back(to, label) { return h('button', { class: 'back', onclick: () => App.go(to) }, '‹ ' + label); }
@@ -232,8 +234,8 @@ function levelCard() {
     return h('div', { class: 'level-row' }, h('p', {}, h('b', {}, `${courseById(c).e} ${courseById(c).n}`), ` starts at Unit ${n}: ${UNITS[us[n - 1]].n}`), h('div', { class: 'row wrap left' }, h('button', { class: 'btn small ghost', disabled: n <= 1, onclick: () => move(-1) }, 'Too hard? Move down'), h('button', { class: 'btn small ghost', disabled: n >= us.length, onclick: () => move(1) }, 'Too easy? Move up'), h('button', { class: 'btn small ghost', onclick: () => App.go('level/' + c) }, 'Retake the quiz'))); }), h('button', { class: 'btn small', onclick: () => App.go('level') }, 'Add another course'));
 }
 function facePicker(face, onpick) {
-  const row = h('div', { class: 'faces', role: 'group', 'aria-label': 'Pick a buddy' });
-  const draw = () => row.replaceChildren(...FACES.map((f, i) => h('button', { type: 'button', class: 'face', 'aria-label': `Buddy ${i + 1}`, 'aria-pressed': String(i === face), onclick() { face = i; Sound.play('pop'); onpick(i); draw(); } }, f)));
+  const row = h('div', { class: 'faces', role: 'group', 'aria-label': 'Pick your avatar' });
+  const draw = () => row.replaceChildren(...FACES.map((f, i) => h('button', { type: 'button', class: 'face', 'aria-label': `Avatar ${i + 1}`, 'aria-pressed': String(i === face), onclick() { face = i; Sound.play('pop'); onpick(i); draw(); } }, f)));
   draw(); return row;
 }
 // ── Account ──
@@ -249,7 +251,7 @@ function signInPage() {
     const err = h('p', { class: 'err', role: 'alert' }), go = h('button', { class: 'btn wide' }, making ? 'Make my account' : 'Sign in');
     const see = h('button', { type: 'button', class: 'link', onclick() { const show = p.type === 'password'; p.type = show ? 'text' : 'password'; see.textContent = show ? 'Hide password' : 'Show password'; } }, 'Show password');
     const tab = (label, v) => h('button', { type: 'button', 'aria-pressed': String(making === v), onclick: () => { if (making !== v) { making = v; draw(); } } }, label);
-    box.replaceChildren(bitsy('wow', 'huge'), h('h1', {}, 'Welcome to Coducation!'), h('p', { class: 'tagline' }, TAGLINE), h('div', { class: 'seg' }, tab('New here', true), tab('I have an account', false)),
+    box.replaceChildren(byteFace('wow', 'huge'), h('h1', {}, 'Welcome to Coducation!'), h('p', { class: 'tagline' }, TAGLINE), h('div', { class: 'seg' }, tab('New here', true), tab('I have an account', false)),
       h('form', { class: 'sign', async onsubmit(e) {
         e.preventDefault(); err.textContent = ''; go.disabled = true;
         const label = go.textContent, slow = setTimeout(() => { go.textContent = 'Waking up the server… about a minute'; }, 4000);
@@ -257,8 +259,8 @@ function signInPage() {
         if (!r.success) { err.textContent = r.msg || 'Something went wrong. Try again.'; return; }
         Sound.play('win'); App.go(Store.me() ? 'home' : 'welcome');
       } },
-      making && h('p', {}, 'Ask a grown-up first! Make up a username that isn’t your real name.'), left && h('p', { class: 'hint' }, 'The players on this device will move into your account.'), u, p, see,
-      m, making && h('p', { class: 'hint' }, 'A grown-up’s email is best. It’s only for getting back in if you forget your password. We can’t send emails just yet, so write your password down too.'), err, go));
+      making && h('p', {}, 'Check with a parent first. Make up a username that isn’t your real name.'), left && h('p', { class: 'hint' }, 'The players on this device will move into your account.'), u, p, see,
+      m, making && h('p', { class: 'hint' }, 'A parent’s email is best. It’s only for getting back in if you forget your password. We can’t send emails just yet, so write your password down too.'), err, go));
   };
   draw(); return box;
 }
@@ -267,7 +269,7 @@ function accountCard(page) {
   const words = { idle: 'Everything is saved. Sign in on another device to keep playing there.', busy: 'Saving…', waiting: 'Can’t reach the server. Your progress is safe here and will sync later.' };
   let mail = null; // not known until the server answers
   const draw = () => box.replaceChildren(h('h2', {}, 'Your account'), h('p', {}, 'Signed in as ', h('b', {}, Sync.user || ''), '. ', words[Sync.status] || ''),
-    mail !== null && h('p', {}, 'Recovery email: ', h('b', {}, mail || 'none yet')),
+    mail !== null ? h('p', {}, 'Recovery email: ', h('b', {}, mail || 'none yet')) : '',
     h('div', { class: 'row wrap' }, h('button', { class: 'btn small ghost', onclick: () => Sync.now() }, 'Sync now'), h('button', { class: 'btn small ghost', onclick: signOut }, 'Sign out'), !Sync.admin && h('button', { class: 'btn small ghost', onclick: changePassword }, 'Change password'), mail !== null && h('button', { class: 'btn small ghost', onclick: () => changeEmail(mail, v => { mail = v; draw(); }) }, mail ? 'Change recovery email' : 'Add recovery email'), Sync.admin ? h('button', { class: 'btn small', onclick: () => App.go('admin') }, '🔧 Admin tools') : h('button', { class: 'btn small danger', onclick: deleteAccount }, 'Delete account')));
   draw(); Sync.account().then(r => { if (r.success) { mail = r.data.email || ''; draw(); } }); page.after(() => Sync.watch(draw)); return box;
 }
@@ -293,7 +295,7 @@ function changePassword() {
 }
 function changeEmail(now, done) {
   const a = mailField(now ? 'New email, or empty to remove it' : 'Recovery email'), b = passField('Password', 'current-password');
-  formPop(now ? 'Change recovery email' : 'Add a recovery email', h('p', {}, now ? `Right now it’s ${now}. ` : '', 'A grown-up’s email is best. It’s only for getting back in if you forget your password. We can’t send emails just yet, so keep your password written down too.'), [a, b], 'Save', async () => { const r = await Sync.changeEmail(b.value, a.value.trim()); if (!r.success) return r.msg; done(r.data.email); toast(r.data.email ? 'Recovery email saved!' : 'Recovery email removed.', '✉️'); });
+  formPop(now ? 'Change recovery email' : 'Add a recovery email', h('p', {}, now ? `Right now it’s ${now}. ` : '', 'A parent’s email is best. It’s only for getting back in if you forget your password. We can’t send emails just yet, so keep your password written down too.'), [a, b], 'Save', async () => { const r = await Sync.changeEmail(b.value, a.value.trim()); if (!r.success) return r.msg; done(r.data.email); toast(r.data.email ? 'Recovery email saved!' : 'Recovery email removed.', '✉️'); });
 }
 function deleteAccount() {
   const a = passField('Password', 'current-password');

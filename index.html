@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Coducation: Learn to code</title>
-  <meta name="description" content="Coding for kids. Start with blocks, then learn JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.">
+  <meta name="description" content="Learn to code by building real things. Start with blocks, then move on to JavaScript, HTML + CSS, Python and web apps, play games and build your own programs.">
   <meta name="theme-color" content="#1667e8">
   <!-- A learner's program runs in a frame. This keeps that frame from ever opening another website. -->
   <meta http-equiv="Content-Security-Policy" content="frame-src about:">
@@ -16,14 +16,13 @@
       document.write('<base href="' + encodeURI(window.COD_ROOT) + 'www/">');
     } else location.replace('www/index.html' + location.hash); // opened from a folder
     // Written here, after the base, so the browser doesn't start looking for them in the wrong folder.
-    document.write('<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/ide.css"><script src="js/theme.js"><\/script>');
+    document.write('<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/ide.css"><link rel="stylesheet" href="css/world.css"><script src="js/theme.js"><\/script>');
   </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
-  <div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="app"></div>
   <div id="stage" hidden></div>
   <div id="toasts" aria-live="polite"></div>

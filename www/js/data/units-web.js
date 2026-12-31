@@ -17,7 +17,7 @@ window.UNITS.push(
     M('Which heading is the biggest?', ['<h1>', '<h6>', '<h3>', '<big>'], 'The smaller the number, the bigger the heading.'),
     B(`<h1>Pets</h1>\n<p>I have a cat.<p>\n<p>He is orange.</p>`, 2, '<p>I have a cat.</p>', 'The closing tag needs a slash.'),
   ], gens: ['webTag', 'webClose'] },
-  { n: 'Strong Words and Lists', e: '📝', cards: [
+  { n: 'Text and Lists', e: '📝', cards: [
     ['Make words stand out', '`<strong>` is for important words and `<em>` is for words you’d say with extra feeling. They go **inside** other tags.', `<p>Do <strong>not</strong> feed the dragon.</p>\n<p>It <em>really</em> bites.</p>`],
     ['Bullet lists', '`<ul>` makes a list and each `<li>` is one thing in it.', `<h2>Packing list</h2>\n<ul>\n  <li>Socks</li>\n  <li>Toothbrush</li>\n  <li>Teddy</li>\n</ul>`],
     ['Number lists', 'Swap `ul` for `ol` and the list gets numbers. Great for steps!', `<h2>Make toast</h2>\n<ol>\n  <li>Put bread in the toaster</li>\n  <li>Wait</li>\n  <li>Eat it</li>\n</ol>`],
@@ -56,14 +56,14 @@ window.UNITS.push(
     M('Which part goes at the bottom of a page?', ['<footer>', '<header>', '<main>', '<h1>'], 'Like feet!'),
     O('Put this page in order.', ['<header>My site</header>', '<main>All the good stuff</main>', '<footer>The end</footer>'], 'Header on top, footer at the bottom.'),
   ], gens: ['webNest', 'webList'] },
-], project: { n: 'All About Me', e: '🙂', about: 'Build a page about you, or about someone you made up. (Don’t use your real name or address online!)', start: `<h1>All about me</h1>\n`, steps: [
+], project: { n: 'Profile Page', e: '🙂', about: 'Build a page about you, or about someone you made up. (Don’t use your real name or address online!)', start: `<h1>All about me</h1>\n`, steps: [
     ['One h1 title', { dom: t => t.all('h1').length === 1 && t.text('h1') }], ['A picture with alt words', { dom: t => t.all('img').some(i => (i.getAttribute('alt') || '').trim().length > 2) }], ['A list with 3 or more things', { dom: t => t.all('li').length >= 3 }], ['A link', { dom: t => t.one('a[href]') }], ['At least 2 paragraphs', { dom: t => t.all('p').length >= 2 }]],
-    sol: `<h1>All about Captain Bitsy</h1>\n<img src="robot.png" alt="A smiling robot">\n<p>I am a robot who loves to code.</p>\n<h2>My favorite things</h2>\n<ul>\n  <li>Batteries</li>\n  <li>Puzzles</li>\n  <li>Dancing</li>\n</ul>\n<p>Learn more about <a href="https://www.nasa.gov">my dream job</a>.</p>`, ideas: ['Add a poem with br', 'Make a top 5 with ol', 'Group each part in a div'] },
+    sol: `<h1>All about Captain Byte</h1>\n<img src="robot.png" alt="A smiling robot">\n<p>I am a robot who loves to code.</p>\n<h2>My favorite things</h2>\n<ul>\n  <li>Batteries</li>\n  <li>Puzzles</li>\n  <li>Dancing</li>\n</ul>\n<p>Learn more about <a href="https://www.nasa.gov">my dream job</a>.</p>`, ideas: ['Add a poem with br', 'Make a top 5 with ol', 'Group each part in a div'] },
   boss: [M('How many mistakes are in this line?', ['2', '1', '0', '3'], 'It should be src, and the quote after dog.png is missing.', `<img scr="dog.png alt="A dog">`), M('What will this show?', ['A numbered list with 2 steps', 'A bullet list with 2 things', 'Two headings', 'One long line'], 'ol gives numbers.', `<ol>\n  <li>Mix</li>\n  <li>Bake</li>\n</ol>`)],
   placeGens: ['webTag', 'webClose', 'webAttr', 'webList', 'webNest'],
   place: [M('Which tag makes a paragraph?', ['<p>', '<para>', '<text>', '<h1>'], 'p is for paragraph.'), M('How do you make a link?', ['<a href="https://a.com">Go</a>', '<link>https://a.com</link>', '<a src="https://a.com">Go</a>', '<p href="https://a.com">Go</p>'], 'a with href is a link.'), M('How do you close <strong>?', ['</strong>', '<strong/>', '<end strong>', '<strong>'], 'The slash comes first.')] },
 
-{ course: 'web', id: 'web-css', e: '🎨', n: 'Make It Pretty', d: 'CSS: colors, sizes, borders and space.', lessons: [
+{ course: 'web', id: 'web-css', e: '🎨', n: 'Style It', d: 'CSS: colors, sizes, borders and spacing.', lessons: [
   { n: 'Colors', e: '🌈', cards: [
     ['What is CSS?', '**CSS** says how things look. It lives in its own file, style.css. Pick **what** to style, then write `property: value;` inside `{ }`.', W(`<h1>Sunset</h1>\n<p>The sky turned orange.</p>`, `h1 {\n  color: tomato;\n}`)],
     ['Words and backgrounds', '`color` is for the words and `background` is for what’s behind them. Style `body` to color the whole page.', W(`<h1>Night</h1>\n<p>Shh. Everyone is asleep.</p>`, `body {\n  background: midnightblue;\n  color: white;\n}\n\nh1 {\n  color: gold;\n}`)],
@@ -176,14 +176,14 @@ window.UNITS.push(
     M('When is 50% in an animation?', ['Halfway through', 'At the start', 'At the end', 'Half as fast'], '0% is the start and 100% is the end.'),
     B(`@keyframes grow {\n  to { transform: scale(2); }\n}\nh1 {\n  animation: gro 1s;\n}`, 5, '  animation: grow 1s;', 'The names have to match exactly.'),
   ], gens: ['cssMove', 'cssProp'] },
-], project: { n: 'Party Invitation', e: '🎉', about: 'Design an invitation that moves, glows and looks great.', start: W(`<div class="party">\n  <h1>You’re invited!</h1>\n  <p>A party on the Moon</p>\n  <button>I’ll be there</button>\n</div>`, `.party {\n\n}`), steps: [
+], project: { n: 'Event Page', e: '🎉', about: 'Design an invitation that moves, glows and looks great.', start: W(`<div class="party">\n  <h1>You’re invited!</h1>\n  <p>A party on the Moon</p>\n  <button>I’ll be there</button>\n</div>`, `.party {\n\n}`), steps: [
     ['Use flex or grid', { dom: t => t.all('*').some(e => /flex|grid/.test(t.css(e, 'display'))) }], ['Something changes on hover', { dom: t => t.rule(/:hover/) }], ['Something is animated', { dom: t => t.all('*').some(e => t.css(e, 'animationName') !== 'none' && t.rule(new RegExp('@keyframes ' + t.css(e, 'animationName')))) }], ['Use 2 or more pictures', { dom: t => t.all('img').length >= 2 }], ['Use 3 or more colors', { re: /(color|background)[^;]*;[^]*(color|background)[^;]*;[^]*(color|background)[^;]*;/ }]],
     sol: W(`<div class="party">\n  <h1>You’re invited!</h1>\n  <p>A party on the Moon</p>\n  <div class="pics">\n    <img src="rocket.png" alt="A rocket">\n    <img src="cake.png" alt="A cake">\n  </div>\n  <button>I’ll be there</button>\n</div>`, `body {\n  background: midnightblue;\n}\n\n.party {\n  color: white;\n  text-align: center;\n  font-family: sans-serif;\n}\n\n.pics {\n  display: flex;\n  justify-content: center;\n  gap: 20px;\n}\n\nbutton {\n  background: gold;\n  padding: 15px 25px;\n  margin: 20px;\n  transition: 0.3s;\n}\n\nbutton:hover {\n  transform: scale(1.2);\n}\n\nh1 {\n  animation: bounce 1s infinite alternate;\n}\n\n@keyframes bounce {\n  to { transform: translateY(12px); }\n}`), ideas: ['Make the pictures spin', 'Add a list of what to bring', 'Make a secret that shows on hover'] },
   boss: [M('Which one makes 3 equal columns?', ['grid-template-columns: 1fr 1fr 1fr;', 'columns = 3;', 'display: 3;', 'grid: three;'], 'Three equal shares.'), M('What happens when you point at the picture?', ['It slowly gets see-through', 'It disappears right away', 'It spins', 'Nothing'], 'opacity: 0.2 is almost invisible, and it takes a second.', `img {\n  transition: 1s;\n}\n\nimg:hover {\n  opacity: 0.2;\n}`)],
   placeGens: ['cssFlex', 'cssMove'],
   place: [M('How do you put boxes side by side?', ['display: flex; on the parent', 'side: true; on each one', 'color: row; on the parent', 'float: up; on each one'], 'Flex makes a row.'), M('Which CSS works when the mouse is on a button?', ['button:hover { }', 'button.mouse { }', 'button(on) { }', 'hover = button;'], ':hover is for pointing.'), M('What do you need to make an animation?', ['@keyframes and animation', 'Only color', 'A video file', '<animate> tags'], 'Describe the steps, then play them.')] },
 
-{ course: 'web', id: 'web-js', e: '🖱️', n: 'Make It Click', d: 'Bring pages to life with a bit of JavaScript.', lessons: [
+{ course: 'web', id: 'web-js', e: '🖱️', n: 'Make It Interactive', d: 'Bring pages to life with a bit of JavaScript.', lessons: [
   { n: 'Find and Change', e: '🔎', cards: [
     ['Three files, three jobs', 'HTML is the **content**, CSS is the **style** and **JavaScript** is what it **does**. This line finds the h1 and changes its words. Look in script.js!', W(`<h1>Hello</h1>`, `h1 {\n  color: royalblue;\n}`, `document.querySelector("h1").textContent = "I was changed by JavaScript!";`)],
     ['Finding things', '`document.querySelector( )` finds the first match. It uses the same names as CSS: `h1`, `.class` and `#id`.', W(`<p class="mood">Sleepy</p>\n<p id="score">0</p>`, `p {\n  font-size: 28px;\n}`, `document.querySelector(".mood").textContent = "Wide awake!";\ndocument.querySelector("#score").textContent = 100;`)],
@@ -197,7 +197,7 @@ window.UNITS.push(
     M('What does this line find?', ['The thing with id="hero"', 'The thing with class="hero"', 'A <hero> tag', 'Every hero'], '# means id.', `document.querySelector("#hero")`),
     B(`const h = document.querySelector("h1");\nh.textContent = New title;\nh.style.color = "red";`, 2, 'h.textContent = "New title";', 'Text needs quotes.'),
   ], gens: ['webFind'] },
-  { n: 'Click!', e: '👆', cards: [
+  { n: 'Click Events', e: '👆', cards: [
     ['Listen for a click', '`addEventListener("click", ...)` waits for a click, then runs what’s in the `{ }`. Press the button!', W(`<h1>Zzz...</h1>\n<button>Wake up</button>`, `button {\n  font-size: 22px;\n  padding: 12px;\n}`, `const button = document.querySelector("button");\nbutton.addEventListener("click", () => {\n  document.querySelector("h1").textContent = "I’m awake!";\n});`)],
     ['Count the clicks', 'A `let` variable can change. Add 1 each time and show it.', W(`<h1 id="count">0</h1>\n<button>+1</button>`, `h1 {\n  font-size: 70px;\n}`, `let clicks = 0;\ndocument.querySelector("button").addEventListener("click", () => {\n  clicks += 1;\n  document.querySelector("#count").textContent = clicks;\n});`)],
     ['Pick a surprise', '`Math.random()` helps you pick something from a list.', W(`<h1>What’s for dinner?</h1>\n<button>Decide!</button>`, `body {\n  text-align: center;\n}`, `const foods = ["Pizza", "Tacos", "Soup", "Noodles"];\ndocument.querySelector("button").addEventListener("click", () => {\n  const n = Math.floor(Math.random() * foods.length);\n  document.querySelector("h1").textContent = foods[n];\n});`)],
@@ -223,7 +223,7 @@ window.UNITS.push(
     O('Put these in order to add something to a list.', ['const item = document.createElement("li");', 'item.textContent = "Milk";', 'list.append(item);'], 'Make it, fill it, then add it to the page.'),
     M('What does this show if you type cat?', ['Hi cat', 'Hi box.value', 'cat Hi', 'Hi'], 'It joins the text with what you typed.', `h1.textContent = "Hi " + box.value;`),
   ], gens: ['webFind', 'webCount'] },
-  { n: 'Switch It Up', e: '🌗', cards: [
+  { n: 'Toggle Classes', e: '🌗', cards: [
     ['On and off', '`classList.toggle` adds a class, or takes it away if it’s already there. The CSS does the rest!', W(`<h1>Day and night</h1>\n<button>Switch</button>`, `body {\n  background: white;\n  transition: 0.5s;\n}\n\n.dark {\n  background: midnightblue;\n  color: white;\n}`, `document.querySelector("button").addEventListener("click", () => {\n  document.body.classList.toggle("dark");\n});`)],
     ['Many buttons', '`querySelectorAll` finds **all** the matches, and a `for` loop goes through them.', W(`<button>Red</button>\n<button>Gold</button>\n<button>Teal</button>`, `button {\n  font-size: 22px;\n}`, `for (const b of document.querySelectorAll("button")) {\n  b.addEventListener("click", () => {\n    document.body.style.background = b.textContent;\n  });\n}`)],
     ['Do it on time', '`setInterval` runs something again and again. The number is in thousandths of a second, so 1000 is one second.', W(`<h1>10</h1>`, `h1 {\n  font-size: 100px;\n  text-align: center;\n}`, `let n = 10;\nconst timer = setInterval(() => {\n  n -= 1;\n  document.querySelector("h1").textContent = n;\n  if (n === 0) {\n    clearInterval(timer);\n    document.querySelector("h1").textContent = "🚀";\n  }\n}, 1000);`)],

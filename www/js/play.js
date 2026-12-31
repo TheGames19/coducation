@@ -1,7 +1,7 @@
 // What happens on the stage: the starting quiz, lessons, code challenges, projects and bosses.
 function results(title, { mood, lines, stars, xp, buttons }) {
   const st = Stage.open(title, { ask: false });
-  st.body.append(h('div', { class: 'center result' }, bitsy(mood, 'huge'), h('h1', {}, title), stars != null && h('div', { class: 'big-stars' }, starRow(stars)), lines.map(l => h('p', {}, l)), xp > 0 && h('p', { class: 'xp big' }, `+${xp} XP`), h('div', { class: 'row wrap' }, buttons.map(([label, f, kind]) => h('button', { class: 'btn ' + (kind || ''), onclick: f }, label)))));
+  st.body.append(h('div', { class: 'center result' }, byteFace(mood, 'huge'), h('h1', {}, title), stars != null && h('div', { class: 'big-stars' }, starRow(stars)), lines.map(l => h('p', {}, l)), xp > 0 && h('p', { class: 'xp big' }, `+${xp} XP`), h('div', { class: 'row wrap' }, buttons.map(([label, f, kind]) => h('button', { class: 'btn ' + (kind || ''), onclick: f }, label)))));
   if (mood === 'wow') { confetti(); Sound.play('win'); }
   checkBadges();
 }
@@ -27,7 +27,7 @@ function startPlacement(course, first) {
     const after = (f, unsure) => {
       if (done) return; done = true; Speak.stop(); f = f === 1; if (f) right++; else wrong++; Sound.play(unsure ? 'pop' : f ? 'right' : 'wrong'); skip.remove();
       const go = h('button', { class: 'btn next', onclick: next }, 'Next');
-      foot.replaceChildren(bitsy(f ? 'wow' : 'happy'), h('div', { class: 'fb-text' }, h('b', {}, f ? 'You got it!' : unsure ? 'No problem!' : 'Not quite.'), h('p', {}, f ? rich(q.x) : 'You’ll learn this one in the course.')), f && Speak.button(q.x), go);
+      foot.replaceChildren(byteFace(f ? 'wow' : 'happy'), h('div', { class: 'fb-text' }, h('b', {}, f ? 'You got it!' : unsure ? 'No problem!' : 'Not quite.'), h('p', {}, f ? rich(q.x) : 'You’ll learn this one in the course.')), f && Speak.button(q.x), go);
       foot.classList.add('show', f ? 'good' : unsure ? 'unsure' : 'bad'); go.focus({ preventScroll: true }); foot.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
     };
     Quiz.render[q.type](q, box, after); box.append(skip); stage.body.scrollTop = 0;
@@ -42,7 +42,7 @@ function settle(course, at, had) {
   const c = courseById(course), us = unitsOf(course), n = Math.min(at, us.length - 1), all = at === us.length, un = UNITS[us[n]]; Store.setPlace(course, n + 1); if (!had) Store.addXp(20); Store.write('lastUnit', null); Store.write('pace', null);
   const tour = course === 'blocks' && needsTour();
   const first = !n && (course === 'js' || course === 'py' ? 'blocks' : c.after), tough = first && !Store.place(first) && courseById(first); // new to coding, and picked typing
-  results(all ? 'Wow, you know a lot!' : n ? 'I found your level!' : 'A perfect place to start!', { mood: 'wow', xp: had ? 0 : 20, lines: [all ? `You aced every ${c.n} unit, so everything is open. Head for the projects!` : `You’ll start ${c.n} at Unit ${n + 1}: ${un.n} ${un.e}`, tough ? (first === 'blocks' ? 'New to coding? Blocks teach the same ideas without any typing. You can switch courses any time.' : 'New to HTML, CSS and JavaScript? This course puts them together, so learn a little of each first.') : n ? 'Everything before it is open too, if you want to go back.' : 'We’ll go one small step at a time.', ...(tour && n ? ['First, one short lesson on how our blocks and the editor work.'] : []), 'Too easy or too hard? Change your level any time on the You page.'],
+  results(all ? 'You know your stuff' : n ? 'I found your level!' : 'A perfect place to start!', { mood: 'wow', xp: had ? 0 : 20, lines: [all ? `You aced every ${c.n} unit, so everything is open. Head for the projects!` : `You’ll start ${c.n} at Unit ${n + 1}: ${un.n} ${un.e}`, tough ? (first === 'blocks' ? 'New to coding? Blocks teach the same ideas without any typing. You can switch courses any time.' : 'New to HTML, CSS and JavaScript? This course puts them together, so learn a little of each first.') : n ? 'Everything before it is open too, if you want to go back.' : 'We’ll go one small step at a time.', ...(tour && n ? ['First, one short lesson on how our blocks and the editor work.'] : []), 'Too easy or too hard? Change your level any time on the You page.'],
     buttons: [...(tough ? [[`Start with ${tough.n}`, () => { Store.setPlace(first, 1); Stage.close('home'); }, 'ghost']] : []), ['Start learning', () => Stage.close(tour ? TOUR : `unit/${un.id}`)]] });
 }
 /** Watches how quizzes go. Offers a harder or easier unit when things are clearly off. */
@@ -66,8 +66,8 @@ function startLearn(u, i) {
     stage.clean(); stage.status(`${n + 1} of ${pages}`); prev.disabled = !n; next.textContent = !n ? 'Let’s go!' : n === pages - 1 ? 'Done!' : 'Next';
     const tell = (title, text, ...more) => h('div', { class: 'card tell in' }, h('div', { class: 'tell-top' }, h('h2', { tabindex: '-1' }, title), Speak.button(text)), more), list = (name, items) => [h('h3', {}, name), h('ul', { class: 'ticks' }, items.map(x => h('li', {}, rich(x))))];
     let aloud;
-    if (!n) { aloud = `${l.about}\nIn this lesson:\n${l.cards.map(c => c[0] + '.').join('\n')}`; box.replaceChildren(tell('What you’ll learn', aloud, h('p', {}, rich(l.about)), list('In this lesson', l.cards.map(c => c[0].replace(/[:…]$/, '')))), h('div', { class: 'center' }, bitsy('happy', 'huge'))); }
-    else if (n === pages - 1) { aloud = `What you learned:\n${l.recap.join('\n')}`; box.replaceChildren(tell('What you learned', aloud, list('Remember', l.recap), h('p', {}, l.tasks.length ? 'Next, try it yourself in the Code step.' : '')), h('div', { class: 'center' }, bitsy('wow', 'huge'))); }
+    if (!n) { aloud = `${l.about}\nIn this lesson:\n${l.cards.map(c => c[0] + '.').join('\n')}`; box.replaceChildren(tell('What you’ll learn', aloud, h('p', {}, rich(l.about)), list('In this lesson', l.cards.map(c => c[0].replace(/[:…]$/, '')))), h('div', { class: 'center' }, byteFace('happy', 'huge'))); }
+    else if (n === pages - 1) { aloud = `What you learned:\n${l.recap.join('\n')}`; box.replaceChildren(tell('What you learned', aloud, list('Remember', l.recap), h('p', {}, l.tasks.length ? 'Next, try it yourself in the Code step.' : '')), h('div', { class: 'center' }, byteFace('wow', 'huge'))); }
     else { const [title, text, code] = l.cards[n - 1], more = l.more[n - 1]; aloud = `${title}.\n${text}\nHow it works.\n${more}`; box.replaceChildren(tell(title, aloud, h('p', {}, rich(text)), h('div', { class: 'tip how-it' }, h('b', {}, 'How it works'), h('p', {}, rich(more)))), stageBench(stage, { code, lang: UNITS[u].course, tools: l.tools }).el); }
     stage.body.scrollTop = 0; box.querySelector('h2').focus({ preventScroll: true }); Speak.auto(aloud);
   }
@@ -78,21 +78,21 @@ function startLearn(u, i) {
 const usable = (code, lang) => (code && (lang === 'js' || lang === 'py') && /\b(everyFrame|onTap|onKey|every_frame|on_tap|on_key|is_pressed)\s*\(|\bkeys\.(left|right|up|down|space)\b|(^|[;{\n])\s*(clear|write|circle|box)\(\s*["'\d]/.test(code) && !/function (clear|write|circle|box)|def (clear|write|circle|box)/.test(code) ? null : code);
 /**
  * Shows one code challenge. t: { t, start, goals, hint, sol }. draft: where to keep unfinished code.
- * won({ peeked, hinted }) pays out and returns { xp, text, next: [label, what it does] }.
+ * won({ peeked, hinted, code }) pays out and returns { xp, text, next: [label, what it does] }.
  */
-function challenge(stage, { t, lang, tools, draft, title = 'Your challenge', won: win }) {
+function challenge(stage, { t, lang, tools, draft, title = 'Your challenge', story, won: win }) {
     let peeked = false, won = false, hinted = false;
-    const tip = h('div', { class: 'tip', hidden: true }), foot = h('div', { class: 'win', hidden: true, 'aria-live': 'polite' }), task = `${t.t}\nGoals:\n${t.goals.map(g => g[0] + '.').join('\n')}`;
-    const bench = stageBench(stage, { code: usable(Store.read(draft), lang) || t.start, goals: t.goals, lang, tools, onChange: v => Store.write(draft, v), onPass() {
-      if (won) return; won = true; const { xp: gain, text, next: [label, go] } = win({ peeked, hinted });
+    const tip = h('div', { class: 'tip', hidden: true }), foot = h('div', { class: 'win', hidden: true, 'aria-live': 'polite' }), task = `${story ? story + '\n' : ''}${t.t}\nGoals:\n${t.goals.map(g => g[0] + '.').join('\n')}`;
+    const bench = stageBench(stage, { code: usable(Store.read(draft), lang) || t.start, goals: t.goals, lang, tools, onChange: v => Store.write(draft, v), onPass(code) {
+      if (won) return; won = true; const { xp: gain, text, next: [label, go] } = win({ peeked, hinted, code });
       Sound.play('win'); confetti(); foot.hidden = false;
       const b = h('button', { class: 'btn', onclick: go }, label);
-      foot.replaceChildren(bitsy('wow'), h('div', { class: 'fb-text' }, h('b', {}, one(['You did it!', 'It works!', 'Great coding!', 'Nailed it!']), gain > 0 && h('span', { class: 'xp' }, `+${gain} XP`)), h('p', {}, text || 'Play with it some more, or move on.')), b); foot.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      foot.replaceChildren(byteFace('wow'), h('div', { class: 'fb-text' }, h('b', {}, one(['You did it!', 'It works!', 'Great coding!', 'Nailed it!']), gain > 0 && h('span', { class: 'xp' }, `+${gain} XP`)), h('p', {}, text || 'Play with it some more, or move on.')), b); foot.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
     } });
     const peek = h('button', { class: 'btn small ghost', hidden: true, onclick() { peeked = true; tip.hidden = false; tip.replaceChildren(h('b', {}, 'One way to do it'), codeView(t.sol, lang), h('p', { class: 'hint' }, lang === 'blocks' ? 'Look closely, then build it yourself. Your way can be different!' : 'Read it, then type it yourself. Your way can be different!')); } }, '👀 Show me one way');
     const help = Coach.button({ lang, start: t.start, sol: t.sol, goals: t.goals, about: t.t, hint: t.hint }, () => bench, { onAsk() { if (!won) hinted = true; peek.hidden = false; } });
     const reset = h('button', { class: 'btn small ghost', onclick() { bench.set(t.start); Store.write(draft, null); help.forget(); } }, 'Start over');
-    stage.body.replaceChildren(h('div', { class: 'card tell in' }, h('div', { class: 'tell-top' }, h('h2', {}, title), Speak.button(task)), h('p', {}, rich(t.t)), h('div', { class: 'row wrap left' }, help.button, peek, reset), help.box, tip), bench.el, foot); stage.body.scrollTop = 0; Speak.auto(task);
+    stage.body.replaceChildren(h('div', { class: 'card tell in' }, h('div', { class: 'tell-top' }, h('h2', {}, title), Speak.button(task)), story && h('p', { class: 'story' }, rich(story)), h('p', {}, rich(t.t)), h('div', { class: 'row wrap left' }, help.button, peek, reset), help.box, tip), bench.el, foot); stage.body.scrollTop = 0; Speak.auto(task);
 }
 function startCode(u, i) {
   const l = UNITS[u].lessons[i], stage = Stage.open(l.n, { ask: false }); let n = 0, xp = 0; Store.write('lastUnit', UNITS[u].id);
@@ -111,7 +111,7 @@ function startQuiz(u, i) {
   Quiz.run(Stage.open(l.n), Q.lessonQuiz(u, i), r => {
     const stars = starsFor(r.pct), was = lessonDone(u, i); if (r.right === r.total) Store.bump('perfect'); if (stars) Store.setStars(lessonKey(u, i), stars); else Store.save();
     const done = lessonDone(u, i), last = i === UNITS[u].lessons.length - 1;
-    results(stars === 3 ? 'Superstar!' : stars ? 'Quiz passed!' : 'Almost there!', { mood: stars ? 'wow' : 'happy', stars, xp: r.xp, lines: [`You got ${r.right} of ${r.total} right the first time.`, !stars ? 'Get half right to earn a star. You’ve got this!' : !done ? 'Finish the code challenges to complete this lesson.' : was || (l.k === 'tour' && known(u)) ? '' : last ? 'Your project is open. Time to build!' : `${UNITS[u].lessons[i + 1].n} is open!`, stars && chestReady(u) >= 0 && 'A treasure chest just opened!'].filter(Boolean),
+    results(stars === 3 ? 'Perfect run' : stars ? 'Quiz passed!' : 'Not quite yet', { mood: stars ? 'wow' : 'happy', stars, xp: r.xp, lines: [`You got ${r.right} of ${r.total} right the first time.`, !stars ? 'Get half right to earn a star. You’ve got this!' : !done ? 'Finish the code challenges to complete this lesson.' : was || (l.k === 'tour' && known(u)) ? '' : last ? 'Your project is open. Time to build!' : `${UNITS[u].lessons[i + 1].n} is open!`, stars && chestReady(u) >= 0 && 'A treasure chest just opened!'].filter(Boolean),
       buttons: stars ? [['Try again', () => startQuiz(u, i), 'ghost'], chestReady(u) >= 0 ? ['Open the chest', () => openChest(u, chestReady(u))] : ['Keep going', () => Stage.close(done ? 'unit/' + UNITS[l.k === 'tour' ? nextStep()?.u ?? u : u].id : `lesson/${UNITS[u].id}/${i}`)]] : [['Learn it again', () => startLearn(u, i), 'ghost'], ['Try again', () => startQuiz(u, i)]] });
     checkPace(u, r.pct);
   });
@@ -125,7 +125,8 @@ function startBoss(u) {
       buttons: won ? [['See my trophies', () => Stage.close('trophies'), 'ghost'], nx ? ['Next unit', () => Stage.close('unit/' + nx.id)] : courseDone(unit.course) ? ['Get your certificate', () => Stage.close('certificate/' + unit.course)] : ['Pick your next course', () => Stage.close('home')]] : [['Try again', () => startBoss(u), 'ghost'], ['Back to the unit', () => Stage.close('unit/' + unit.id)]] });
   });
 }
-function startProject(u) {
+/** to: where Done goes */
+function startProject(u, to = 'unit/' + UNITS[u].id) {
   const unit = UNITS[u], p = unit.project, id = 'project-' + unit.id, saved = Store.program(id); Store.write('lastUnit', unit.id);
   const stage = Stage.open(p.n, { ask: false }); let runs = 0, t = 0;
   const foot = h('div', { class: 'win', hidden: true, 'aria-live': 'polite' }), tip = h('div', { class: 'tip', hidden: true });
@@ -133,7 +134,7 @@ function startProject(u) {
   const bench = stageBench(stage, { code: saved ? saved.code : p.start, goals: p.steps, lang: unit.course, tools: p.tools, saveKey: id, name: () => p.n, onChange() { clearTimeout(t); t = setTimeout(keep, 700); }, onPass() {
     keep(); const k = unit.id + ':P'; if (!foot.hidden) return; const fresh = !has2(k); if (fresh) { Store.setStars(k, 1); Store.addXp(80); checkBadges(); }
     Sound.play('win'); confetti(); foot.hidden = false;
-    foot.replaceChildren(bitsy('wow'), h('div', { class: 'fb-text' }, h('b', {}, 'You built a program!', fresh && h('span', { class: 'xp' }, '+80 XP')), h('p', {}, chestReady(u) >= 0 ? 'It’s saved in My Programs. There’s a treasure chest waiting on your path!' : 'It’s saved in My Programs. Make it even better, or face the boss.')), h('button', { class: 'btn', onclick: () => Stage.close('unit/' + unit.id) }, 'Done')); foot.scrollIntoView({ block: 'nearest' });
+    foot.replaceChildren(byteFace('wow'), h('div', { class: 'fb-text' }, h('b', {}, 'You built a program!', fresh && h('span', { class: 'xp' }, '+80 XP')), h('p', {}, chestReady(u) >= 0 ? 'It’s saved in My Programs. There’s a treasure chest waiting on your path!' : 'It’s saved in My Programs. Make it even better, or face the boss.')), h('button', { class: 'btn', onclick: () => Stage.close(to) }, 'Done')); foot.scrollIntoView({ block: 'nearest' });
   } });
   stage.cleanup(() => { if (t) keep(); });
   const help = Coach.button({ lang: unit.course, start: p.start, sol: p.sol, goals: p.steps, about: p.about }, () => bench);

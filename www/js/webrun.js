@@ -86,11 +86,11 @@ function createWebBench({ code, goals, onPass, onChange, onRun }) {
     const nv = WebRun.frame('page-view'); nv.srcdoc = WebRun.build(page); view.replaceWith(nv); view = nv; sizes.hidden = !/@media|(max|min)-width|\d(%|vw)\s*;|sticky/.test(eds.css ? eds.css.value : ''); fit();
     if (goals) WebRun.goals(goals, page).then(res => { if (mine !== turn || gone) return; drawGoals(res); if (res.every(r => r.ok)) onPass && onPass(page); });
   }
-  function run() { onRun && onRun(value()); Sound.play('tap'); show(); if (holder.getBoundingClientRect().bottom > innerHeight) holder.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+  function run() { onRun && onRun(value()); Sound.play('tap'); show(); if (!showOutput(box) && holder.getBoundingClientRect().bottom > innerHeight) holder.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
   const hear = e => { if (e.source !== view.contentWindow) return; const d = e.data;
     if (d.t === 'say') { out.hidden = false; out.append(h('p', {}, String(d.v))); out.scrollTop = out.scrollHeight; } else if (d.t === 'link') toast(`That link goes to ${String(d.v).slice(0, 60)}`, '🔗');
     else if (d.t === 'sent') toast('Sent! Everything was filled in right. (Here it doesn’t really go anywhere.)', '📨');
-    else if (d.t === 'err') { const x = WebRun.explain(d.m, d.line, eds.js && eds.js.value); if (eds.js) eds.js.mark(x.line); note.replaceChildren(h('div', { class: 'oops' }, h('b', {}, x.line ? `Oops! Look at line ${x.line} of script.js` : 'Oops!'), h('p', {}, rich(x.msg)))); } };
+    else if (d.t === 'err') { const x = WebRun.explain(d.m, d.line, eds.js && eds.js.value); if (eds.js) eds.js.mark(x.line); note.replaceChildren(h('div', { class: 'oops' }, h('b', {}, x.line ? `Error on line ${x.line} of script.js` : 'Oops!'), h('p', {}, rich(x.msg)))); } };
   const watch = new ResizeObserver(fit); watch.observe(holder);
   addEventListener('message', hear); drawGoals(); setTimeout(show);
   const box = h('div', { class: 'bench' }, h('div', { class: 'bench-code' }, tabs, host, h('div', { class: 'row bench-row' }, h('button', { class: 'btn run', onclick: run }, '▶ Run'), h('small', { class: 'hint' }, 'The page updates as you type.'))), h('div', { class: 'bench-out' }, list, note, holder, out));

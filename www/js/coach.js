@@ -287,11 +287,11 @@ const Coach = (() => {
     const b = h('button', { class: 'btn small ghost', async onclick() {
       if (busy) return; busy = true; b.disabled = true; const el = bench(), oops = el.el.querySelector('.oops p'); box.hidden = false; if (!n++) box.replaceChildren(h('p', { class: 'hint' }, 'Looking at your code…'));
       let a; try { a = await s.ask(el.value, oops && ['web', 'apps'].includes(task.lang) ? oops.textContent : ''); } catch (e) { console.error(e); a = { title: 'Hint', text: task.hint || 'Look at the first goal that isn’t ticked. What would make it true?' }; }
-      busy = false; b.disabled = false; if (!box.isConnected) return; b.replaceChildren('💡 Another hint'); onAsk && onAsk(a); if (a.out && onOut) onOut();
+      busy = false; b.disabled = false; if (!box.isConnected) return; b.replaceChildren(...withIcons('💡 Another hint')); onAsk && onAsk(a); if (a.out && onOut) onOut();
       const aloud = [a.praise, a.goal && `Goal: ${a.goal}.`, a.text].filter(Boolean).join('\n');
       box.replaceChildren(...[h('div', { class: 'tell-top' }, h('b', {}, a.title), Speak.button(aloud)), a.praise && h('p', { class: 'coach-yes' }, '⭐ ', a.praise), a.goal && h('p', { class: 'hint' }, `Goal ${a.count[0] + 1} of ${a.count[1]}: `, rich(a.goal)), h('p', {}, rich(a.text)), !a.done && h('p', { class: 'hint' }, a.out ? '' : 'Try it, then ask again. I’ll look at what you changed.')].filter(Boolean)); box.scrollIntoView({ block: 'nearest' }); Speak.auto(aloud);
     } }, '💡 Help me');
-    return { button: b, box, forget() { s.forget(); n = 0; box.hidden = true; b.replaceChildren('💡 Help me'); } };
+    return { button: b, box, forget() { s.forget(); n = 0; box.hidden = true; b.replaceChildren(...withIcons('💡 Help me')); } };
   }
   return { look, session, button };
 })();

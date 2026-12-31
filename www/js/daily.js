@@ -33,7 +33,7 @@ const Daily = (() => {
       return { xp, text: pack ? 'You won a pack of Wonder Cards! There’s a new puzzle tomorrow.' : 'You already got today’s pack. There’s a new puzzle tomorrow.', next: pack ? ['Open the pack', openPack] : ['Done', () => Stage.close('home')] };
     } });
   }
-  const tile = () => { const c = course(), p = pick(c), ok = done(c); return h('button', { class: 'tile', onclick: () => start(c) }, h('span', { class: 'e' }, '🧩'), h('b', {}, 'Daily challenge'), h('small', {}, ok ? 'Solved! New one tomorrow' : gotPack() ? p.n : `${p.n}, win a pack`)); };
+  const tile = () => { if (!learntLessons(course()).length) return null; const c = course(), p = pick(c), ok = done(c); return h('button', { class: 'tile', onclick: () => start(c) }, h('span', { class: 'e' }, '🧩'), h('b', {}, 'Daily challenge'), h('small', {}, ok ? 'Solved! New one tomorrow' : gotPack() ? p.n : `${p.n}, win a pack`)); };
   return { pick, start, tile, lucky, reach };
 })();
 BADGES.push({ id: 'puzzle1', e: '🧩', n: 'Puzzler', d: 'Solve a daily challenge', ok: () => Store.count('puzzles') >= 1 }, { id: 'puzzle10', e: '🏅', n: 'Daily Genius', d: 'Solve 10 daily challenges', ok: () => Store.count('puzzles') >= 10 });

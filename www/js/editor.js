@@ -13,7 +13,7 @@ const webKind = c => (/^\s*<(?!=)/.test(c) ? 'html' : /^\s*[[{]|\b(let|const|imp
 const isWeb = lang => lang === 'web' || lang === 'apps';
 function colorCode(code, lang = 'js') {
   const out = []; let at = 0; const re = CODE_LANGS[isWeb(lang) ? webKind(code) : lang] || CODE_LANGS.js;
-  for (const m of code.matchAll(re)) { if (!m[0]) continue; if (m.index > at) out.push(code.slice(at, m.index)); out.push(h('span', { class: 'tk-' + TOKEN_KIND[m.slice(1).findIndex(x => x !== undefined)] }, m[0])); at = m.index + m[0].length; }
+  for (const m of code.matchAll(re)) { if (!m[0]) continue; if (m.index > at) out.push(code.slice(at, m.index)); out.push(h('span', { class: 'tk-' + TOKEN_KIND[m.slice(1).findIndex(x => x !== undefined)] }, raw(m[0]))); at = m.index + m[0].length; }
   out.push(code.slice(at)); return out;
 }
 /** Code to read, not edit. Blocks show as a picture, and web pages show each file. */
@@ -72,7 +72,7 @@ function createBench(opts) {
   const out = h('div', { class: 'console', role: 'log', 'aria-label': 'Output' }), pad = h('div', { class: 'pad' }), note = h('div', { class: 'run-note', 'aria-live': 'polite' });
   const go = h('button', { class: 'btn run', onclick: () => (job ? halt() : start()) }), list = goals && h('ul', { class: 'goals' });
   const usesStage = c => (blocks ? /\b(clear|circle|box|write|everyFrame)\s*\(/ : real === 'py' ? /\bturtle\b/ : /\bgetContext\b|\bcanvas\b/).test(c), usesKeys = c => (blocks ? /\bkeys\s*\./ : real === 'py' ? /\bonkey\w*\s*\(/ : /\bkey(down|up|press)\b/).test(c);
-  const face = on => { go.replaceChildren(on ? '■ Stop' : '▶ Run'); go.classList.toggle('stop', on); };
+  const face = on => { setText(go, on ? '■ Stop' : '▶ Run'); go.classList.toggle('stop', on); };
   const drawGoals = res => list && list.replaceChildren(...goals.map(([t], i) => h('li', { class: res && res[i].ok ? 'done' : '' }, h('span', { class: 'tick' }, res && res[i].ok ? '✓' : ''), h('span', {}, rich(t)))));
   const layout = () => { const c = get(); screen.el.hidden = !usesStage(c); pad.hidden = !usesKeys(c); out.hidden = !out.childNodes.length && usesStage(c); };
   const press = (k, down, again) => job && job.key(k, down, again); let held = 0; // a held button repeats, like a real key
@@ -85,12 +85,13 @@ function createBench(opts) {
   const add = el => { out.hidden = false; out.append(el); out.scrollTop = out.scrollHeight; };
   function start() {
     halt(); const mine = ++run, src = get(); out.replaceChildren(); note.replaceChildren(); screen.reset(); drew = false; layout(); face(true); Sound.play('tap'); ed.mark(0);
-    if (usesKeys(src) || usesStage(src)) { ed.blur(); screen.el.focus({ preventScroll: true }); if (screen.el.getBoundingClientRect().bottom > innerHeight) screen.el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+    if (usesKeys(src) || usesStage(src)) { ed.blur(); screen.el.focus({ preventScroll: true }); }
+    if (!showOutput(box) && usesStage(src)) { if (screen.el.getBoundingClientRect().bottom > innerHeight) screen.el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
     let failed = null; const finish = () => { if (mine !== run) return; job = null; face(false); if (!out.childNodes.length && !drew && !failed) add(h('p', { class: 'hint' }, `It ran, but it didn’t ${blocks ? 'say' : 'output'} or draw anything.`)); };
     job = Runner.run(src, {
-      say: v => add(h('p', {}, v)), draw: ops => { drew = true; screen.el.hidden = false; screen.draw(ops); }, beep: hz => Sound.beep(hz),
-      ask: (q, reply) => { const f = h('input', { class: 'field', 'aria-label': q || 'Your answer', autocomplete: 'off', placeholder: 'Type your answer' }); const form = h('form', { onsubmit(e) { e.preventDefault(); const v = f.value; form.replaceWith(h('p', { class: 'me-said' }, v || '…')); reply(v); } }, h('p', {}, q), h('div', { class: 'ask-row' }, f, h('button', { class: 'btn small' }, 'OK'))); add(form); f.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); },
-      error: e => { failed = e; finish(); Sound.play('wrong'); if (!blocks) ed.mark(e.line); note.replaceChildren(h('div', { class: 'oops' }, h('div', { class: 'tell-top' }, h('b', {}, e.line && !blocks ? `Oops! Look at line ${e.line}` : 'Oops!'), Speak.button(`${e.line && !blocks ? `Oops! Look at line ${e.line}.` : 'Oops!'}\n${e.msg}`)), h('p', {}, rich(e.msg)), !blocks && e.raw && !/^(NEED|TOO)_/.test(e.raw) && h('small', {}, `${lang === 'py' ? 'Python' : 'JavaScript'} says: ${e.raw}`))); note.scrollIntoView({ block: 'nearest' }); },
+      say: v => add(h('p', {}, raw(v))), draw: ops => { drew = true; screen.el.hidden = false; screen.draw(ops); }, beep: hz => Sound.beep(hz),
+      ask: (q, reply) => { const f = h('input', { class: 'field', 'aria-label': q || 'Your answer', autocomplete: 'off', placeholder: 'Type your answer' }); const form = h('form', { onsubmit(e) { e.preventDefault(); const v = f.value; form.replaceWith(h('p', { class: 'me-said' }, raw(v || '…'))); reply(v); } }, h('p', {}, raw(q)), h('div', { class: 'ask-row' }, f, h('button', { class: 'btn small' }, 'OK'))); add(form); f.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); },
+      error: e => { failed = e; finish(); Sound.play('wrong'); if (!blocks) ed.mark(e.line); note.replaceChildren(h('div', { class: 'oops' }, h('div', { class: 'tell-top' }, h('b', {}, e.line && !blocks ? `Error on line ${e.line}` : 'Error'), Speak.button(`${e.line && !blocks ? `Error on line ${e.line}.` : 'Error.'}\n${e.msg}`)), h('p', {}, rich(e.msg)), !blocks && e.raw && !/^(NEED|TOO)_/.test(e.raw) && h('small', {}, `${lang === 'py' ? 'Python' : 'JavaScript'} says: ${e.raw}`))); note.scrollIntoView({ block: 'nearest' }); },
       end: finish,
     }, { lang: real });
     onRun && onRun(ed.value);

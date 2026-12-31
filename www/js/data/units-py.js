@@ -54,7 +54,7 @@ window.UNITS.push(
     M('An error says line 3. Where do you look first?', ['Line 3, and the line before it', 'Only line 1', 'The last line', 'Nowhere, just start over'], 'Sometimes the real mistake is just above.'),
     M('What’s wrong with this line?', ['There’s a space at the start', 'The quotes are missing', 'It needs a semicolon', 'Nothing'], 'Extra spaces at the start of a line confuse Python.', ` print("Hi")`),
   ], gens: ['pySpell', 'pyQuote'] },
-], project: { n: 'Pixel Pet', e: '🐾', about: 'Draw your own pet out of shapes and make it say hello.', start: `# My pixel pet\nimport turtle\nturtle.penup()\nturtle.hideturtle()\nturtle.bgcolor("lightgreen")\n`, steps: [
+], project: { n: 'Pixel Art', e: '🐾', about: 'Draw your own pet out of shapes and make it say hello.', start: `# My pixel pet\nimport turtle\nturtle.penup()\nturtle.hideturtle()\nturtle.bgcolor("lightgreen")\n`, steps: [
     ['Paint a background', { draw: o => has(o, 'clear').length }], ['Use at least 5 dots or lines', { draw: o => o.filter(x => /circle|line|poly/.test(x.k)).length >= 5 }], ['Write its name on the screen', { draw: o => has(o, 'write').length }], ['Print a message from your pet', { see: s => s.length >= 1 }], ['Add a # comment', { see: s => s }]],
     sol: `# My pixel pet\nimport turtle\nturtle.penup()\nturtle.hideturtle()\nturtle.bgcolor("lightgreen")\n# Ears\nturtle.goto(-60, 70)\nturtle.dot(60, "brown")\nturtle.goto(60, 70)\nturtle.dot(60, "brown")\n# Head\nturtle.goto(0, 10)\nturtle.dot(160, "tan")\n# Eyes\nturtle.goto(-30, 25)\nturtle.dot(20, "black")\nturtle.goto(30, 25)\nturtle.dot(20, "black")\n# Nose\nturtle.goto(0, -5)\nturtle.dot(24, "pink")\n# Name\nturtle.goto(0, -130)\nturtle.write("Biscuit", align="center", font=("Arial", 26))\nprint("Woof! I am Biscuit.")`, ideas: ['Give your pet a house', 'Add a hat', 'Draw its favorite food'] },
   boss: [P(`print("3" * 2)`, ['33', '6', '3 3', '32'], '"3" is a string, so it’s repeated.'), M('Which line goes to the bottom right?', ['turtle.goto(150, -100)', 'turtle.goto(-150, 100)', 'turtle.goto(-150, -100)', 'turtle.goto(150, 100)'], 'A big x is right. A y below 0 is down.')],
@@ -74,7 +74,7 @@ window.UNITS.push(
     P(`toy = "robot"\nprint("toy")`, ['toy', 'robot', '"toy"', 'nothing'], 'In quotes, it’s just the word toy.'),
     M('Which name is OK?', ['top_score', 'top score', '1st_score', 'top-score'], 'Use letters, numbers and _, and don’t start with a number.'),
     B(`name = "Mia"\n5 = level\nprint(name, level)`, 2, 'level = 5', 'The name goes on the left.'),
-  ], gens: ['pyVar'] },
+  ], gens: ['pyName'] },
   { n: 'Change It', e: '🔄', cards: [
     ['Give it a new value', 'Use `=` again and the old value is gone.', `mood = "sleepy"\nprint(mood)\nmood = "awake"\nprint(mood)`],
     ['Add to it', '`score += 10` means “score becomes score plus 10”. There’s also `-=` and `*=`.', `score = 0\nscore += 10\nscore += 5\nprint(score)\nscore -= 3\nprint(score)`],
@@ -114,7 +114,7 @@ window.UNITS.push(
     B(`age = input("Age? ")\nnext_age = age + 1\nprint(next_age)`, 1, 'age = int(input("Age? "))', 'You can’t add 1 to text, so turn it into a number first.'),
     M('What does input give you?', ['A string', 'A number', 'A color', 'Nothing'], 'Always text, until you change it.'),
   ], gens: ['pyInt', 'pyFstr'] },
-], project: { n: 'Silly Story', e: '📖', about: 'Ask for funny words, then print a story that uses them.', start: `# Silly story\nanimal = input("Name an animal: ")\n`, steps: [
+], project: { n: 'Story Generator', e: '📖', about: 'Ask for funny words, then print a story that uses them.', start: `# Silly story\nanimal = input("Name an animal: ")\n`, steps: [
     ['Ask at least 3 questions', { re: /input[^]*input[^]*input/ }], ['Use an f-string', { re: /f["']/ }], ['Turn one answer into a number', { re: /int\s*\(\s*input/ }], ['Print at least 3 lines', { in: ['7', '7', '7', '7', '7', '7', '7', '7'], see: s => s.length >= 3 }]],
     sol: `# Silly story\nanimal = input("Name an animal: ")\nfood = input("Name a food: ")\ncount = int(input("Pick a number: "))\nprint(f"Once there was a hungry {animal}.")\nprint(f"It ate {count} plates of {food}.")\nprint(f"Then it ate {count * 2} more!")\nprint("BURP!".lower())`, ideas: ['Use .upper() for a loud part', 'Do some math with the number', 'Draw a picture for the ending'] },
   boss: [P(`a = 2\nb = a * 3\na = 10\nprint(a + b)`, ['16', '40', '12', '36'], 'b is 6 and stays 6. Then 10 + 6.'), B(`name = input("Name? ")\nn = int(input("Age? "))\nprint("{name} is {n}")`, 3, 'print(f"{name} is {n}")', 'The f is missing.')],
@@ -161,7 +161,7 @@ window.UNITS.push(
     M('Which one checks that x is between 10 and 20?', ['10 < x < 20', 'x > 10 or x < 20', 'x = 10, 20', 'x > 20 and x < 10'], 'Python lets you chain comparisons.'),
     P(`sleepy = False\nif not sleepy:\n    print("Play")\nelse:\n    print("Nap")`, ['Play', 'Nap', 'Play then Nap', 'nothing'], 'not False is True.'),
   ], gens: ['pyLogic', 'pyIf'] },
-  { n: 'Random Surprises', e: '🎲', cards: [
+  { n: 'Random', e: '🎲', cards: [
     ['Bring in a tool', 'Python has extra tools called **modules**. `import random` brings in the lucky one. `randint(1, 6)` rolls a dice.', `import random\nroll = random.randint(1, 6)\nprint(f"You rolled a {roll}")`],
     ['Pick one', '`random.choice` picks one thing from a list in `[ ]`.', `import random\nanswer = random.choice(["Yes", "No", "Maybe", "Ask again"])\nprint(answer)`],
     ['Lucky or not?', 'Mix random with if and you have a game!', `import random\nroll = random.randint(1, 6)\nprint("You rolled", roll)\nif roll == 6:\n    print("Jackpot!")\nelse:\n    print("Try again")`],
@@ -195,7 +195,7 @@ window.UNITS.push(
     B(`for i in range(4):\nprint(i)\nprint("Done")`, 2, '    print(i)', 'The line inside the loop needs 4 spaces.'),
     P(`for n in range(10, 30, 5):\n    print(n)`, ['10 then 15 then 20 then 25', '10 then 15 then 20 then 25 then 30', '10 then 30', '5 then 10 then 15'], 'It goes in fives and stops before 30.'),
   ], gens: ['pyRange', 'pyRange2'] },
-  { n: 'Loops that Draw', e: '🎨', cards: [
+  { n: 'Drawing With Loops', e: '🎨', cards: [
     ['Shapes with a loop', 'A square is the same two steps, four times. Try 3 sides with a turn of 120!', `import turtle\nfor i in range(4):\n    turtle.forward(100)\n    turtle.left(90)`],
     ['Use i to grow', '`i` gets bigger each time round, so each line is longer than the last. It makes a spiral!', `import turtle\nturtle.pencolor("purple")\nfor i in range(40):\n    turtle.forward(i * 5)\n    turtle.left(91)`],
     ['A sky full of stars', 'A loop and `random` make a new picture every time. `tracer(0)` skips the drawing show, and `update()` shows it all at once.', `import random\nimport turtle\nturtle.tracer(0)\nturtle.penup()\nturtle.hideturtle()\nturtle.bgcolor("midnightblue")\nfor i in range(60):\n    x = random.randint(-200, 200)\n    y = random.randint(-150, 150)\n    turtle.goto(x, y)\n    turtle.dot(4, "white")\nturtle.update()`],
@@ -220,7 +220,7 @@ window.UNITS.push(
     M('Why does this never end?', ['n never changes', 'n is too small', 'The colon is wrong', 'It does end'], 'Nothing inside makes n reach 10.', `n = 1\nwhile n < 10:\n    print("Hi")`),
     P(`n = 1\nwhile n < 20:\n    n = n * 3\nprint(n)`, ['27', '9', '20', '18'], '1, 3, 9, 27. Then 27 isn’t less than 20.'),
     M('You don’t know how many times you’ll repeat. Which loop?', ['while', 'for', 'if', 'print'], 'while keeps going until something changes.'),
-  ], gens: ['pyWhile', 'pyMod'] },
+  ], gens: ['pyWhile'] },
   { n: 'Totals and Tricks', e: '🧮', cards: [
     ['Add it all up', 'Start a total at 0 **before** the loop, and add to it inside.', `total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)`],
     ['What’s left over?', '`%` gives the **remainder**. If `n % 2 == 0`, the number is even.', `for n in range(1, 7):\n    if n % 2 == 0:\n        print(n, "is even")\n    else:\n        print(n, "is odd")`],

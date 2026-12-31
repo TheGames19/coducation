@@ -5,8 +5,8 @@ const owned = w => Store.count(wonderKey(w)) > 0;
 const wondersFound = () => WONDERS.filter(owned).length;
 
 function howItWorks() {
-  const rows = [['🎯', 'Start at your level', 'Beginners start with blocks. A short quiz finds the right unit for you, and you can change it on the You page.'], ['🗣️', 'Pick a language', 'Blocks, JavaScript, HTML + CSS and Python are separate courses. Do one at a time, or mix them. Web Apps puts HTML, CSS and JavaScript together.'], ['📖', 'Learn', 'Find out how something works, run the code and change it. You can’t break anything! Tap 🔊 to have it read to you.'], ['⌨️', 'Code', 'Solve two challenges with blocks or real code. Stuck? Press Help me. It looks at your code and gives you the next hint.'], ['⭐', 'Quiz', 'If you miss one, you see the answer and why. Then one like it comes back at the end, until you get it. Half right the first time earns a star.'], ['🛠️', 'Build a project', 'Each unit ends with a program you make yourself, like a story, a battle or a game.'], ['🎁', 'Open treasure chests', 'Every unit has two on its path. Each one has a pack of Wonder Cards to collect.'], ['👑', 'Beat the boss', 'Win a trophy and open the next unit. Know a unit already? Take its boss early to skip ahead.'], ['🧩', 'Daily challenge', 'A new puzzle every day. Solve it to win a pack of Wonder Cards.'], ['💡', 'Make anything', 'The Build page is yours. Start from nothing, save your own programs and share them with a link.']];
-  return dialog('How it works', h('div', {}, Speak.button(rows.map(([, a, b]) => `${a}. ${b}`).join('\n')), h('ol', { class: 'how' }, rows.map(([e, a, b]) => h('li', {}, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, a), h('small', {}, b)))))), [{ label: 'Got it!', value: true }]);
+  const rows = [['🎯', 'Start at your level', 'New to code? Begin with blocks. Know some already? A short quiz finds your unit.'], ['📖', 'Learn it, then code it', 'Every lesson shows you one new thing, then you use it. Stuck? Press Help me.'], ['⭐', 'Take the quiz', 'Miss one? You see the answer and why. Then one like it comes back at the end.'], ['👑', 'Open chests, beat bosses', 'Chests give you Wonder Cards to collect. Bosses open the next unit.'], ['🛠️', 'Make anything', 'The Build page is yours. Make your own programs and share them.']];
+  return dialog('How it works', h('ol', { class: 'how' }, rows.map(([e, a, b]) => h('li', {}, h('span', { class: 'e' }, e), h('span', {}, h('b', {}, a), h('small', {}, b))))), [{ label: 'Got it!', value: true }], Speak.button(rows.map(([, a, b]) => `${a}. ${b}`).join('\n')));
 }
 /** One fact a day, the same for everyone. */
 function dailyFact() {
@@ -29,13 +29,13 @@ const packsLeft = () => Math.max(0, UNITS.reduce((n, _, u) => n + [...Array(CHES
 const chestPic = open => h('span', { class: 'chest-pic', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 90">${open ? '<path d="M14 34 L22 8 Q50 -2 78 8 L86 34 Z" fill="#8a5a22" stroke="#5a3710" stroke-width="4" stroke-linejoin="round"/><path d="M12 34h76v12H12z" fill="#3b2408"/>' : '<path d="M12 44V30Q12 10 34 10h32q22 0 22 20v14z" fill="#c98836" stroke="#5a3710" stroke-width="4" stroke-linejoin="round"/><path d="M28 11v33M72 11v33" stroke="#ffd257" stroke-width="7"/>'}
   <path d="M12 44h76v32q0 6-6 6H18q-6 0-6-6z" fill="#b06f24" stroke="#5a3710" stroke-width="4" stroke-linejoin="round"/><path d="M28 45v36M72 45v36" stroke="#ffd257" stroke-width="7"/><rect x="41" y="36" width="18" height="22" rx="5" fill="#ffd257" stroke="#5a3710" stroke-width="3"/><circle cx="50" cy="45" r="3" fill="#5a3710"/><path d="M50 46v6" stroke="#5a3710" stroke-width="3" stroke-linecap="round"/></svg>` });
 
-function openChest(u, i) {
+function openChest(u, i, to = 'unit/' + UNITS[u].id) {
   const stage = Stage.open('Treasure chest', { ask: false }); let done = false;
   const say = h('h1', {}, 'You found a treasure chest!'), foot = h('div', { class: 'row wrap', 'aria-live': 'polite' }, h('p', { class: 'hint' }, 'Tap it to open it.'));
   const chest = h('button', { class: 'chest-big', 'aria-label': 'Open the chest', onclick() {
     if (done) return; done = true; if (!has2(chestKey(u, i))) Store.setStars(chestKey(u, i), 1);
     chest.classList.add('open'); chest.disabled = true; chest.replaceChildren(chestPic(true), packPic()); say.textContent = 'A pack of Wonder Cards!'; Sound.play('win'); confetti();
-    const go = h('button', { class: 'btn', onclick: openPack }, 'Open the pack'); foot.replaceChildren(h('button', { class: 'btn ghost', onclick: () => Stage.close('unit/' + UNITS[u].id) }, 'Save it for later'), go); go.focus({ preventScroll: true });
+    const go = h('button', { class: 'btn', onclick: openPack }, 'Open the pack'); foot.replaceChildren(h('button', { class: 'btn ghost', onclick: () => Stage.close(to) }, 'Save it for later'), go); go.focus({ preventScroll: true });
   } }, chestPic(false));
   stage.body.append(h('div', { class: 'center result' }, say, chest, foot));
 }

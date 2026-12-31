@@ -64,9 +64,9 @@ const Quiz = (() => {
 
   /**
    * Plays the questions. finish({ right, total, pct, xp }) runs at the end. A miss shows the answer and why. Then one like it
-   * comes back at the end: once, or until it's right if the question is a "must". From the second time on, wrong choices are taken away too.
+   * comes back at the end: once, or until it's right if the question is a "must". told(good, left) runs after each answer (for battles). From the second time on, wrong choices are taken away too.
    */
-  function run(stage, questions, finish) {
+  function run(stage, questions, finish, told) {
     const total = questions.length, queue = questions.slice(); let n = 0, points = 0, right = 0, xp = 0, combo = 0;
     const bar = h('i'), body = h('div', { class: 'q-body' }), foot = h('div', { class: 'feedback', 'aria-live': 'polite' });
     stage.top(h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Quiz progress' }, bar));
@@ -90,12 +90,13 @@ const Quiz = (() => {
         const gain = q.again ? (good ? 4 : 0) : Math.round(score * 10) + (good && combo >= 3 ? 2 : 0);
         if (!q.again) { points += score; if (good) right++; }
         if (!good && (!q.again || q.must)) queue.push({ soon: Q.fresh(q), again: (q.again || 0) + 1 });
+        if (told) told(good, queue.length - n);
         xp += gain; if (gain) Store.addXp(gain); else Store.save();
         Sound.play(good ? 'right' : 'wrong');
         const cont = button(n >= queue.length ? 'Finish' : 'Next', () => { cont.disabled = true; next(); }, 'next');
         const cheer = one(good ? CHEERS : score ? NEARLY : MISSES), ans = q.type === 'choice' && q.options.find(o => o.right).label, then = q.again && !q.must ? 'You can practice it in Review.' : 'You’ll get one like it at the end.', why = good ? q.x : [typeof ans === 'string' && !ans.includes('\n') && `The answer is ${codey(ans, q.lang) ? `\`${ans}\`` : `**${ans.split(' then ').join(', then ')}**`}${/[.!?]$/.test(ans) ? '' : '.'}`, q.x, then].filter(Boolean).join(' ');
         Speak.auto(`${cheer}\n${why}`);
-        foot.replaceChildren(bitsy(good ? 'wow' : score ? 'happy' : 'oops'), h('div', { class: 'fb-text' }, h('b', {}, cheer, gain > 0 && h('span', { class: 'xp' }, `+${gain} XP`), combo >= 3 && h('span', { class: 'xp' }, `${combo} in a row!`)), h('p', {}, rich(why))), Speak.button(`${cheer}\n${why}`), cont);
+        foot.replaceChildren(byteFace(good ? 'wow' : score ? 'happy' : 'oops'), h('div', { class: 'fb-text' }, h('b', {}, cheer, gain > 0 && h('span', { class: 'xp' }, `+${gain} XP`), combo >= 3 && h('span', { class: 'xp' }, `${combo} in a row!`)), h('p', {}, rich(why))), Speak.button(`${cheer}\n${why}`), cont);
         foot.classList.add('show', good ? 'good' : 'bad');
         cont.focus({ preventScroll: true }); foot.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
       }, stage);

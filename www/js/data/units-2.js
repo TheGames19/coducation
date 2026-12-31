@@ -58,7 +58,7 @@ window.UNITS.push(
     M('Why split a program into functions?', ['It’s easier to read and reuse', 'It makes the text bigger', 'You have to', 'It hides bugs'], 'Small named pieces are easier to understand.'),
     P(`function show(n) {\n  console.log(n);\n}\nfor (let i = 1; i < 3; i++) {\n  show(i * 3);\n}`, ['3 then 6', '3 then 6 then 9', '1 then 2', '0 then 3'], 'i is 1 and then 2.'),
   ], gens: ['retTwice', 'callCount'] },
-], project: { n: 'Town Builder', e: '🏘️', about: 'Build a whole town out of functions you invent.', start: `// Town Builder\n${PEN}\nfunction box(x, y, width, height, color) {\n  pen.fillStyle = color;\n  pen.fillRect(x, y, width, height);\n}\n\nbox(0, 0, 400, 300, "skyblue");\nbox(0, 230, 400, 70, "green");\n\nfunction house(x, color) {\n\n}\n`, steps: [
+], project: { n: 'City Generator', e: '🏘️', about: 'Build a whole town out of functions you invent.', start: `// Town Builder\n${PEN}\nfunction box(x, y, width, height, color) {\n  pen.fillStyle = color;\n  pen.fillRect(x, y, width, height);\n}\n\nbox(0, 0, 400, 300, "skyblue");\nbox(0, 230, 400, 70, "green");\n\nfunction house(x, color) {\n\n}\n`, steps: [
   ['Make a `house` function that uses its `x`', { add: 'house(33, "plum");', draw: o => o.some(p => p.a.some(v => typeof v === 'number' && near2(v, 33, 60) && v >= 33)) && o.length > 3 }], ['The house uses the color you give it', { add: 'house(33, "plum");', draw: o => o.some(p => p.a.includes('plum')) }], ['Make one more function, like a tree or a car', { re: /(function\s+\w+[\s\S]*){2}/ }], ['Call `house` at least 3 times, or in a loop', { re: /(house\s*\([\s\S]*){4}|(for|while)\s*\([\s\S]*house\s*\(/ }], ['Put at least 12 shapes on the canvas', { draw: o => o.length >= 12 }]],
   sol: `// Town Builder\n${PEN}\nfunction box(x, y, width, height, color) {\n  pen.fillStyle = color;\n  pen.fillRect(x, y, width, height);\n}\n\nbox(0, 0, 400, 300, "skyblue");\nbox(0, 230, 400, 70, "green");\n\nfunction house(x, color) {\n  box(x, 160, 70, 80, color);\n  box(x + 25, 200, 20, 40, "saddlebrown");\n  pen.font = "76px sans-serif";\n  pen.fillText("🔺", x - 12, 165);\n}\nfunction tree(x) {\n  pen.font = "70px sans-serif";\n  pen.fillText("🌳", x, 235);\n}\n\nhouse(30, "tomato");\nhouse(165, "gold");\nhouse(300, "plum");\ntree(95);\ntree(230);`, ideas: ['Give houses a height parameter', 'Add a night mode', 'Fill the sky with a cloud function'] },
   boss: [P(`function grow(n) {\n  if (n > 5) {\n    return n;\n  }\n  return n + 10;\n}\nconsole.log(grow(5) + grow(6));`, ['21', '11', '26', '31'], 'grow(5) is 15, grow(6) is 6, and 15 + 6 is 21.'), P(`let x = 1;\nfunction change() {\n  let x = 50;\n}\nchange();\nconsole.log(x);`, ['1', '50', '51', 'nothing'], 'The x inside the function is a different one.')],
@@ -79,7 +79,7 @@ window.UNITS.push(
     M('What’s the index of the first item?', ['0', '1', '-1', 'first'], 'Lists count from 0.'),
     P(`let n = [4, 6, 1];\nconsole.log(n[0] + n[2]);`, ['5', '10', '41', '7'], 'n[0] is 4 and n[2] is 1.'),
     B(`let toys = ["car", "ball" "kite"];\nconsole.log(toys[0]);\nconsole.log(toys.length);`, 1, 'let toys = ["car", "ball", "kite"];', 'A comma is missing between "ball" and "kite".'),
-  ], gens: ['listIndex', 'listLength'] },
+  ], gens: ['listIndex', 'listSize'] },
   { n: 'Change a List', e: '✏️', cards: [
     ['Add to the end', '`.push( )` adds an item to the end of a list.', `let bag = ["map"];\nbag.push("rope");\nbag.push("lamp");\nconsole.log(bag);`],
     ['Swap or remove', 'Put a new value at an index to swap it. `.pop( )` takes off the last item and gives it to you.', `let team = ["Ana", "Ben", "Cy"];\nteam[1] = "Bea";\nlet left = team.pop();\nconsole.log(team);\nconsole.log(left + " went home");`],
@@ -108,7 +108,7 @@ window.UNITS.push(
     M('How many times does this loop go around?', ['3', '2', '4', '1'], 'Once for each item.', `for (let x of ["p", "q", "r"]) {\n  console.log(x);\n}`),
     B(`let pets = ["cat", "dog"];\nfor (let i = 0; i < pets.length; i++) {\n  console.log(pets(i));\n}`, 3, '  console.log(pets[i]);', 'Lists use square brackets [ ].'),
   ], gens: ['listSum', 'listLoop'] },
-  { n: 'Lists and Luck', e: '🎲', cards: [
+  { n: 'Random Picks', e: '🎲', cards: [
     ['Pick one', '`Math.random()` gives a number from 0 up to 1. Times the length, and rounded **down** with `Math.floor`, it becomes a random index. Run it a few times!', `let jokes = ["What do you call a sleeping dino? A dino-snore!", "Why was 6 afraid of 7? Because 7 8 9!"];\nlet i = Math.floor(Math.random() * jokes.length);\nconsole.log(jokes[i]);`],
     ['Roll a dice', '`Math.floor(Math.random() * 6)` gives 0 to 5, so add 1 to get 1 to 6. Put it in a function and it’s easy to use.', `function roll(sides) {\n  return Math.floor(Math.random() * sides) + 1;\n}\n\nfor (let i = 0; i < 5; i++) {\n  console.log(roll(6));\n}`],
     ['Build a list with a loop', 'Start with an empty list `[ ]` and push things in.', `let lucky = [];\nfor (let i = 0; i < 6; i++) {\n  lucky.push(Math.floor(Math.random() * 49) + 1);\n}\nconsole.log(lucky);`],
@@ -238,7 +238,7 @@ window.UNITS.push(
     M('What is `() => { }`?', ['A function without a name', 'A smiley', 'A loop', 'A comment'], 'Arrow functions are quick little functions.'),
     B(`let x = 0;\ndocument.addEventListener("keydown", event => {\n  if (event.key === ArrowRight) { x += 5; }\n  console.log(x);\n});`, 3, '  if (event.key === "ArrowRight") { x += 5; }', 'The key’s name is text, so it needs quotes.'),
   ], gens: ['direction', 'frames'] },
-  { n: 'Did They Touch?', e: '💥', cards: [
+  { n: 'Collisions', e: '💥', cards: [
     ['How far apart?', 'Two things touch when they’re close. `Math.abs( )` gives the size of a number without the minus sign, so it works like a distance.', `console.log(Math.abs(-30));\nconsole.log(Math.abs(100 - 140));`],
     ['A touching function', 'Check across **and** down. If both are small, they touch!', `function touching(a, b) {\n  return Math.abs(a.x - b.x) < 40 && Math.abs(a.y - b.y) < 40;\n}\n\nconsole.log(touching({ x: 100, y: 100 }, { x: 120, y: 90 }));\nconsole.log(touching({ x: 100, y: 100 }, { x: 300, y: 90 }));`],
     ['Use it in a game', 'Move the mouse to the cheese with the arrow keys.', `${PEN}let mouse = { x: 50, y: 150 };\nlet cheese = { x: 300, y: 150 };\n\ndocument.addEventListener("keydown", event => {\n  if (event.key === "ArrowRight") { mouse.x += 8; }\n  if (event.key === "ArrowLeft") { mouse.x -= 8; }\n});\n\nfunction draw() {\n${BG('linen', '  ')}  pen.font = "50px sans-serif";\n  pen.fillText("🧀", cheese.x, cheese.y);\n  pen.fillText("🐭", mouse.x, mouse.y);\n  if (Math.abs(mouse.x - cheese.x) < 40) {\n    pen.fillStyle = "brown";\n    pen.fillText("Yum!", 140, 60);\n  }\n}\nsetInterval(draw, 33);`],

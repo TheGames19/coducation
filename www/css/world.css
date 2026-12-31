@@ -1,0 +1,40 @@
+/* The adventure: a map that fills the screen, with buttons and talking on top. Battles are at the end. */
+body.world-open { overflow: hidden; } body.world-open #toasts { top: 74px; bottom: auto; }
+.world { position: fixed; inset: 0; overflow: hidden; background: #2c9a63; touch-action: none; user-select: none; -webkit-user-select: none; }
+.world-map { display: block; width: 100%; height: 100%; } .world-map:focus-visible { outline: 0; box-shadow: inset 0 0 0 4px #fff; }
+.world .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.world-top { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; } .world-top > * { pointer-events: auto; } .world-top .round { box-shadow: 0 4px 12px rgba(8, 30, 70, .25); }
+.world-goal { display: flex; align-items: center; gap: 10px; min-height: 46px; min-width: 0; padding: 6px 18px; border-radius: 99px; background: var(--card); border: 2px solid var(--line); box-shadow: 0 4px 12px rgba(8, 30, 70, .25); } .world-goal b { min-width: 0; line-height: 1.15; } .world-goal .go { color: var(--blue); }
+.world-top::after { content: ''; flex: 0 1 46px; }
+.world-low { position: absolute; left: 12px; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; } .world-low > * { pointer-events: auto; } 
+/* the joystick is only for fingers. The button for what's next to you moves over to the other thumb. */
+.stick { display: none; position: absolute; left: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%; background: rgba(255, 255, 255, .38); border: 3px solid rgba(255, 255, 255, .8); box-shadow: 0 6px 20px rgba(8, 30, 70, .25); touch-action: none; place-items: center; }
+.stick i { width: 58px; height: 58px; border-radius: 50%; background: var(--blue); border: 4px solid #fff; box-shadow: 0 3px 0 var(--deep); transition: transform .12s; pointer-events: none; } .stick.on i { transition: none; }
+@media (hover: none) and (pointer: coarse) { .stick { display: grid; } .world.mouse .stick { display: none; } .world:not(.mouse) .stick:not([hidden]) ~ .world-low { left: 158px; align-items: flex-end; bottom: calc(56px + env(safe-area-inset-bottom)); } }
+.chat { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); width: min(680px, calc(100% - 24px)); display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; background: var(--card); border: 3px solid var(--line); border-radius: 16px; box-shadow: 0 14px 44px rgba(4, 20, 60, .4); user-select: text; }
+.chat-in { flex: 1; min-width: 0; } .chat-in > p { font-size: 1.12rem; margin: 4px 0 0; } .chat-in .row { justify-content: flex-end; } .chat-in .tell-top b { color: var(--blue); font-size: 1.1rem; } .chat-who .portrait, .teach-top .portrait { display: block; border-radius: 16px; background: var(--soft); } .chat-who .globby { width: 80px; }
+@media (max-width: 520px) { .chat { padding: 14px; gap: 10px; } .chat-who .portrait { width: 64px !important; height: 64px !important; } .chat-who .globby { width: 56px; } .chat-in .btn { min-height: 48px; padding: 8px 18px; font-size: 1.02rem; } }
+.world-tile { width: 100%; margin-bottom: 24px; }
+
+/* On a phone, Run stays in view while you code, like it does for your own programs. */
+@media (max-width: 759px) {
+  .quest .bench-code { display: contents; } .quest .bench-code > * { min-width: 0; } .quest .bench-out { scroll-margin-top: 92px; }
+  .quest .bench-row { position: sticky; z-index: 4; top: 0; bottom: 0; margin: 0; padding: 8px 10px 12px; background: var(--card); border-radius: 16px; box-shadow: 0 6px 24px rgba(8, 40, 95, .24); }
+  .quest .blockly-host { height: max(330px, calc(100svh - 250px)); }
+}
+
+/* the lesson, taught by someone */
+.teach-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; } .teach-top > div { flex: 1; min-width: 0; } .teach-top h2 { margin: 0; } .teach-top small { color: var(--ink2); font-weight: 700; } .story { font-weight: 700; }
+.gems { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; } .gems b { margin-right: 6px; } .gems i { width: 20px; height: 20px; border-radius: 6px; transform: rotate(45deg); background: var(--soft); border: 2px solid var(--line); margin: 0 3px; } .gems i.on { background: #ffd257; border-color: #d99a1c; box-shadow: 0 0 10px rgba(255, 200, 60, .8); }
+.big-power { display: block; font-size: 110px; line-height: 1.2; animation: bob 3s ease-in-out infinite; }
+
+/* battles */
+.fight { position: relative; flex: none; height: 190px; margin-bottom: 14px; border-radius: 16px; overflow: hidden; background: linear-gradient(var(--sky1), var(--sky2) 62%, var(--edge) 62%, var(--ground) 66%); }
+.fighting .fight { position: sticky; top: 0; z-index: 2; } .fighting .fight ~ .card { position: relative; }
+.fight > span { position: absolute; bottom: 10px; } .fight canvas { display: block; height: 150px; width: auto; } .fight-me { left: 12%; } .fight-foe { right: 10%; }
+.foe-bar { position: absolute; top: 10px; right: 14px; width: min(44%, 260px); padding: 5px 12px 9px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: #0b2a5b; } .foe-bar b { display: block; font-size: .95rem; } .foe-bar span { display: block; height: 10px; border-radius: 9px; background: #d5dcec; overflow: hidden; } .foe-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff4f7d, #ff8a3c); transition: width .5s .35s; }
+.fight .shot { left: 24%; bottom: 60px; font-size: 40px; line-height: 1; opacity: 0; } .hit-note { position: absolute; right: 22%; top: 34%; font-size: 1.5rem; color: #fff; -webkit-text-stroke: 5px #0b2a5b; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+.fight.hit .shot { animation: shoot .45s ease-in; } .fight.hit .fight-foe { animation: ouch .5s .4s; } .fight.hit .fight-me { animation: lunge .4s; } .fight.hit .hit-note { animation: note 1.1s .4s; } .fight.miss .fight-foe { animation: jab .5s; } .fight.miss .fight-me { animation: ouch .4s .2s; } .fight.miss .hit-note { animation: note 1.1s; }
+@keyframes shoot { 0% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; left: 74%; transform: rotate(360deg) scale(1.5); } } @keyframes ouch { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } 50% { filter: brightness(2); } } @keyframes lunge { 50% { transform: translateX(22px); } } @keyframes jab { 40% { transform: translateX(-46px) scale(1.1); } } @keyframes note { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 25%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
+@media (max-width: 599px) { .fight { height: 128px; border-radius: 12px; } .fight canvas { height: 100px; } .fight-me { left: 6%; } .fight-foe { right: 5%; } .fight .shot { font-size: 30px; bottom: 40px; } .foe-bar { left: 50%; right: auto; transform: translateX(-50%); top: 6px; padding: 3px 10px 6px; } .foe-bar b { font-size: .82rem; } }
+@media (prefers-reduced-motion: reduce) { .fight *, .big-power { animation: none !important; } .fight.hit .hit-note, .fight.miss .hit-note { opacity: 1; } }

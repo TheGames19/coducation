@@ -333,7 +333,7 @@ function createScreen(onTap) {
     circle(x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); },
     box(x, y, w, hh, col) { c.fillStyle = col; c.fillRect(x, y, w, hh); },
     line(x, y, x2, y2, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); },
-    write(t, x, y, size, col) { c.fillStyle = col; c.font = `600 ${size}px Fredoka, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(t, x, y); },
+    write(t, x, y, size, col) { c.fillStyle = col; c.font = `600 ${size}px Space Grotesk, sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(t, x, y); },
   };
   // A real canvas program: the same calls, one by one
   const real = {

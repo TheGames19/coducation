@@ -22,12 +22,12 @@ const BK5 = ['set', 'change', 'say', 'ask', 'join', 'repeat', 'stamp', 'clear'],
 const BK9 = ['forever', 'set', 'change', 'clear', 'stamp', 'circle', 'box', 'random'], BK10 = [...BK9, 'if', 'key', '=', '<', '>'], BK11 = [...BK10, 'and', 'or', 'not', '+', '-', 'beep', 'say', 'join'], BK12 = [...BK11, 'stop', 'ifelse'];
 
 window.UNITS = [
-{ course: 'blocks', id: 'bk-first', e: '🧱', n: 'First Blocks', d: 'Snap blocks together to talk, draw and repeat.', lessons: [
+{ course: 'blocks', id: 'bk-first', e: '🧱', n: 'First Blocks', d: 'Output, drawing, repeats and input. The basics of every program.', lessons: [
   { k: 'tour', n: 'Meet the Blocks', e: '🧰', tools: ['say', 'stamp', 'clear', 'repeat'], cards: [
     ['The shelf', 'New blocks wait on the **shelf**. It’s on the left on a computer, and at the bottom on a phone. Drag a **say** block out of it and drop it in the big space.', [['say', 'Hello!']]],
-    ['Snap them together', 'One block here is floating on its own. Drag it under the other **say** until you see a gray shape, then let go. **Snap!** Now press **Run**.', { go: [['say', 'I’m connected']], loose: [[24, 220, [['say', 'Me too!']]]], vars: [] }],
-    ['Fill in the white parts', 'Tap a **white part** to type your own words or numbers. A part with a small arrow opens a list to pick from. Try a new animal and a new color!', [['clear', 'skyblue'], ['stamp', '🐱', 200, 150, 100]]],
-    ['Blocks with a mouth', 'Some blocks have a **mouth** that holds other blocks. **Repeat** does everything in its mouth again and again. Drag the floating **say** into it, then press Run.', { go: [['repeat', 3, []]], loose: [[24, 260, [['say', 'Yum!']]]], vars: [] }],
+    ['Snap them together', 'One block here is floating on its own. Drag it under the other **say** until you see a gray shape, then let go. **Snap!** Now press **Run**.', { go: [['say', 'System online']], loose: [[24, 220, [['say', 'Ready to run']]]], vars: [] }],
+    ['Fill in the white parts', 'Tap a **white part** to type your own words or numbers. A part with a small arrow opens a list to pick from. Try a different picture and color.', [['clear', 'navy'], ['stamp', '🚀', 200, 150, 100]]],
+    ['Blocks with a mouth', 'Some blocks have a **mouth** that holds other blocks. **Repeat** does everything in its mouth again and again. Drag the floating **say** into it, then press Run.', { go: [['repeat', 3, []]], loose: [[24, 260, [['say', 'Level up!']]]], vars: [] }],
     ['Throw it away', 'Don’t want a block? Drag it to the **trash can**, or back to the shelf. Throw away the block that says Oops!', [['say', 'Keep me'], ['say', 'Oops!']]],
   ], tasks: [
     { t: 'The `Go!` block is floating on its own. Snap it on under `Ready`, then press Run.', start: { go: [['say', 'Ready']], loose: [[24, 220, [['say', 'Go!']]]], vars: [] }, goals: [['It says Ready, then Go!', { out: ['Ready', 'Go!'] }]], hint: 'Drag the floating block until a gray shape shows up under **say Ready**, then let go.', sol: [['say', 'Ready'], ['say', 'Go!']] },
@@ -40,10 +40,9 @@ window.UNITS = [
     M('Which block has a mouth for other blocks?', [[['repeat', 3, []]], [['say', 'Open wide!']], [['clear', 'red']], [['stamp', '👄', 200, 150, 90]]], 'The blocks in the mouth of a repeat happen again and again.'),
     M('How do you throw a block away?', ['Drag it to the trash can', 'Press Run', 'Tap its white part', 'Snap it under another block'], 'You can also drag it back to the shelf.'),
   ], gens: ['bkSay', 'bkLast'] },
-  { n: 'Talk to Me', e: '💬', tools: BK1, cards: [
-    ['Your first program', 'A **program** is a list of instructions for a computer. These blocks are a program! Press **Run** to start it.', [['say', 'Hello, world!']]],
-    ['Top to bottom', 'The computer starts at the top and does one block at a time. Drag another **say** block from the side and snap it on the bottom.', [['say', 'Knock knock!'], ['say', 'Who’s there?']]],
-    ['Change the words', 'Click the white part of a block to type your own words. To throw a block away, drag it back to the side.', [['say', 'My name is Bitsy'], ['beep', 600], ['say', 'What’s yours?']]],
+  { n: 'Output', e: '💬', tools: BK1, cards: [
+    ['Programs', 'A **program** is a list of instructions. The computer starts at the top and does one block at a time. Press **Run**, then add a line of your own.', [['say', 'Loading...'], ['say', 'Game ready']]],
+    ['Order matters', '**Beep** plays a sound. Swap some blocks around and run it again. What changes?', [['say', '3'], ['beep', 400], ['say', '2'], ['beep', 400], ['say', '1'], ['beep', 900]]],
   ], tasks: [
     { t: 'Make your program say `Hello!`', start: [], goals: [['It says Hello!', { out: ['Hello!'] }]], hint: 'Drag a **say** block and snap it under **when Run is pressed**.', sol: [['say', 'Hello!']] },
     { t: 'Finish the countdown: say `3`, `2`, `1` and then `Blast off!`', start: [['say', '3']], goals: [['It counts 3, 2, 1', { has: ['3', '2', '1'] }], ['It ends with Blast off!', { out: ['3', '2', '1', 'Blast off!'] }]], hint: 'You need four **say** blocks in a row. Type different words in each.', sol: [['say', '3'], ['say', '2'], ['say', '1'], ['say', 'Blast off!']] },
@@ -53,10 +52,9 @@ window.UNITS = [
     M('Which block runs first?', ['The top one', 'The bottom one', 'The biggest one', 'All at the same time'], 'It goes from top to bottom.'),
     O('Put the joke in order.', ['say Why did the cookie cry?', 'say I don’t know. Why?', 'say Because it felt crumby!'], 'The question comes first and the funny part comes last.'),
   ], gens: ['bkSay', 'bkLast'] },
-  { n: 'Paint the Stage', e: '🎨', tools: BK2, cards: [
-    ['Drawing blocks', '**Paint the stage** fills the background. **Stamp** draws any emoji you type. Press Run!', [['clear', 'skyblue'], ['stamp', '🐶', 200, 150, 120]]],
-    ['Where does it go?', '**x** is how far **across**. **y** is how far **down**. The stage is 400 wide and 300 tall, so the middle is x 200, y 150. Move the ball!', [['circle', 60, 150, 40, 'red']]],
-    ['Layers', 'New things go **on top** of old things. Paint the background first, or it covers everything!', [['clear', 'navy'], ['circle', 200, 150, 100, 'gold'], ['stamp', '🚀', 200, 150, 90]]],
+  { n: 'Draw on the Stage', e: '🎨', tools: BK2, cards: [
+    ['Where things go', '**x** is how far **across** and **y** is how far **down**. The stage is 400 wide and 300 tall, so x 200, y 150 is the middle. Move the ball into a corner.', [['clear', 'skyblue'], ['circle', 60, 150, 40, 'red']]],
+    ['Layers', '**Stamp** draws any emoji or word. New things go **on top** of old things, so paint the background first or it covers everything.', [['clear', 'navy'], ['circle', 200, 150, 100, 'gold'], ['stamp', '🚀', 200, 150, 90]]],
   ], tasks: [
     { t: 'Put a **red** circle in the middle of the stage: x `200`, y `150`.', start: [], goals: [['A circle is in the middle', { draw: o => has(o, 'circle', (x, y) => x === 200 && y === 150).length }], ['It’s red', { draw: o => has(o, 'circle', (x, y, r, c) => c === 'red').length }]], hint: 'Use the **circle** block. Check x, y and the color.', sol: [['circle', 200, 150, 50, 'red']] },
     { t: 'Make a scene! Paint the background first, then add at least **three** stamps.', start: [], goals: [['It paints the background first', { draw: o => o[0] && o[0].k === 'clear' }], ['It has 3 or more stamps', { draw: o => has(o, 'write').length >= 3 }]], hint: '**Paint the stage** goes at the top. Give each stamp a different x so they don’t hide each other.', sol: [['clear', 'green'], ['stamp', '🐄', 80, 200, 60], ['stamp', '🐖', 200, 200, 60], ['stamp', '🐓', 320, 200, 60]] },
@@ -66,9 +64,8 @@ window.UNITS = [
     M('What do you see when this runs?', ['Only blue', 'A red circle on blue', 'Only red', 'Nothing'], 'The paint goes on last, so it covers the circle.', [['circle', 200, 150, 50, 'red'], ['clear', 'blue']]),
     M('Which circle is the biggest?', [[['circle', 50, 50, 90, 'red']], [['circle', 90, 90, 20, 'red']], [['circle', 300, 200, 40, 'red']], [['circle', 200, 250, 60, 'red']]], 'The size number decides how big it is.'),
   ], gens: ['bkWhere', 'bkSize'] },
-  { n: 'Do It Again', e: '🔁', tools: BK3, cards: [
-    ['Repeat', 'Don’t copy a block ten times. Put it inside a **repeat** block! Everything inside happens again and again.', [['repeat', 5, [['say', 'Ha!']]]]],
-    ['Inside or outside?', 'Only the blocks **inside** repeat. What’s below runs once, at the end.', [['repeat', 3, [['say', 'Clap!']]], ['say', 'The end']]],
+  { n: 'Repeats', e: '🔁', tools: BK3, cards: [
+    ['Again and again', 'Don’t copy a block ten times. **Repeat** does it for you. Only what’s **inside** repeats. What’s below it runs once, at the end.', [['repeat', 3, [['say', 'Lap done']]], ['say', 'Finish line!']]],
     ['Take a break', '**Wait** stops for a moment, so you can see each step.', [['repeat', 3, [['clear', 'gold'], ['stamp', '😀', 200, 150, 120], ['wait', 0.5], ['clear', 'navy'], ['stamp', '😴', 200, 150, 120], ['wait', 0.5]]]]],
   ], tasks: [
     { t: 'Cheer! Use a **repeat** to say `Hooray!` 4 times.', start: [], goals: [['It says Hooray! 4 times', { out: ['Hooray!', 'Hooray!', 'Hooray!', 'Hooray!'] }], ['It uses a repeat', { re: /for \(/ }]], hint: 'Put one **say** inside a **repeat**, and change the number to 4.', sol: [['repeat', 4, [['say', 'Hooray!']]]] },
@@ -79,10 +76,11 @@ window.UNITS = [
     P([['repeat', 2, [['say', 'Tick'], ['say', 'Tock']]]], ['Tick then Tock then Tick then Tock', 'Tick then Tick then Tock then Tock', 'Tick then Tock', 'Tick'], 'It does everything inside, then starts again.'),
     M('What does wait do?', ['Takes a short break', 'Ends the program', 'Repeats a block', 'Asks a question'], 'After the wait, the program carries on.'),
   ], gens: ['bkRepeat', 'bkInOut'] },
-  { n: 'Ask and Answer', e: '🙋', tools: BK4, cards: [
-    ['Ask a question', 'The round **ask** block asks something and waits. Then it **becomes** the answer! Here, say shows what you typed.', [['say', ['ask', 'What’s your favorite animal?']]]],
+  { n: 'Input', e: '🙋', tools: BK4, cards: [
+    ['Round blocks go inside', '**Ask** is round, so it can’t snap under another block. It goes **inside** a white part. Hold the loose ask by its left end, drag it onto `Hello!`, and let go when the white part lights up.', { go: [['say', 'Hello!']], loose: [[24, 220, [['ask', 'What game are you playing right now?']]]], vars: [] }],
+    ['Ask, then wait', 'When the program gets to **ask**, it stops and waits. Then the ask block **turns into** whatever was typed. Here, say shows the answer.', [['say', ['ask', 'What game are you playing right now?']]]],
     ['Stick words together', '**Join** glues two pieces into one. Put a space at the end of the first piece, or the words get squished.', [['say', ['join', 'I love ', 'pizza']]]],
-    ['Put them together', 'Round blocks fit inside white spaces. This is an **ask** inside a **join** inside a **say**.', [['say', ['join', 'Hello, ', ['ask', 'What’s your name?']]], ['stamp', '👋', 200, 150, 120]]],
+    ['Build from the outside in', 'Start with the block that does something: **say**. Drop **join** into it. Then drop **ask** into the second part of join. Try it with the loose blocks!', { go: [['say', 'Hello!']], loose: [[24, 200, [['join', 'Hello, ', 'you']]], [24, 300, [['ask', 'What’s your name?']]]], vars: [] }],
   ], tasks: [
     { t: 'Ask `What is your name?` and then say the answer back.', start: [['say', 'Hi!']], goals: [['It asks a question', { re: /prompt/ }], ['It says the answer', { in: ['Zoe'], see: s => s.some(x => x.includes('Zoe')) }]], hint: 'Drop an **ask** block right into the white part of a **say** block.', sol: [['say', 'Hi!'], ['say', ['ask', 'What is your name?']]] },
     { t: 'Make a friendly robot. If I type `tacos`, it should say `I like tacos too!`. You’ll need **two** joins.', start: [], goals: [['It asks a question', { re: /prompt/ }], ['It answers in a sentence', { in: ['tacos'], has: ['I like tacos too!'] }], ['It works with any food', { in: ['soup'], has: ['I like soup too!'] }]], hint: 'Join `I like ` with another join. The second one joins the **ask** with ` too!`. Mind the spaces!', sol: [['say', ['join', 'I like ', ['join', ['ask', 'What food do you like?'], ' too!']]]] },
@@ -92,7 +90,7 @@ window.UNITS = [
     M('The player types Max. What does this say?', ['Hi Max', 'Hi Name?', 'Max Hi', 'Hi'], 'The answer goes where the ask block is.', [['say', ['join', 'Hi ', ['ask', 'Name?']]]]),
     M('How do you put a space between two joined words?', ['Type it after the first word', 'Use a wait block', 'Use two say blocks', 'You can’t'], 'A space is a character too, like a letter.'),
   ], gens: ['bkJoin', 'bkJoin2'] },
-], project: { n: 'Emoji Theater', e: '🎭', about: 'Put on a little show with a stage, characters and a story.', tools: [...BK3, 'ask', 'join'], start: [['clear', 'skyblue'], ['stamp', '🐻', 100, 180, 80]], steps: [
+], project: { n: 'Animated Scene', e: '🎭', about: 'Direct a short scene: a background, characters and a story.', tools: [...BK3, 'ask', 'join'], start: [['clear', 'skyblue'], ['stamp', '🐻', 100, 180, 80]], steps: [
     ['Paint a background', { draw: o => has(o, 'clear').length }], ['Use at least 3 stamps', { in: ['Bo'], draw: o => has(o, 'write').length >= 3 }], ['Say at least 2 things', { in: ['Bo'], see: s => s.length >= 2 }], ['Use a repeat', { re: /for \(/ }]],
     sol: [['clear', 'skyblue'], ['stamp', '🐻', 100, 180, 80], ['say', 'Bear is hungry.'], ['wait', 1], ['repeat', 3, [['stamp', '🍯', 300, 180, 60], ['beep', 700], ['wait', 0.4]]], ['say', 'Honey! Yum yum yum.'], ['stamp', '😋', 200, 80, 60]], ideas: ['Ask the audience for a name', 'Change the background between scenes', 'Add a beep when something funny happens'] },
   boss: [P([['say', 'A'], ['repeat', 2, [['say', 'B']]], ['say', 'C']], ['A then B then B then C', 'A then B then C', 'A then B then C then B then C', 'B then B'], 'Only B is inside the repeat.'), M('The background covers your drawing. How do you fix it?', ['Move the paint block to the top', 'Make the drawing bigger', 'Add a wait', 'Repeat the drawing'], 'New things go on top, so paint first.')],
@@ -100,8 +98,9 @@ window.UNITS = [
   place: [P([['say', 'one'], ['say', 'two']], ['one then two', 'two then one', 'only two', 'nothing'], 'It runs from the top.'), P([['repeat', 3, [['say', 'Go']]]], ['Go then Go then Go', 'Go', '3', 'Go then 3'], 'It repeats 3 times.'), P([['repeat', 2, [['say', 'Clap']]], ['say', 'Bow']], ['Clap then Clap then Bow', 'Clap then Bow then Clap then Bow', 'Clap then Bow', 'Bow then Clap then Clap'], 'Only Clap is inside the repeat.')] },
 
 { course: 'blocks', id: 'bk-think', e: '🧠', n: 'Remember and Choose', d: 'Variables, math, luck and decisions.', lessons: [
-  { n: 'Boxes for Things', e: '📦', tools: BK5, cards: [
+  { n: 'Variables', e: '📦', tools: BK5, cards: [
     ['Meet variables', 'A **variable** is like a box with a name on it. **Set** puts something in the box. Drag out the round block with its name to use what’s inside.', [['set', 'score', 10], ['say', V('score')]]],
+    ['The name, or what’s inside?', 'These look alike, but they aren’t the same. The first say has the typed word `score`. The second one has the round **score** block. Run it and compare.', [['set', 'score', 10], ['say', 'score'], ['say', V('score')]]],
     ['Change it', '**Change** adds to what’s already there. Use a minus number to take away.', [['set', 'score', 0], ['change', 'score', 5], ['change', 'score', 5], ['say', V('score')]]],
     ['Remember an answer', 'Set a variable to an **ask**, and you can use the answer as many times as you like.', [['set', 'name', ['ask', 'What’s your name?']], ['say', ['join', 'Hi ', V('name')]], ['say', ['join', 'Bye ', V('name')]]]],
   ], tasks: [
@@ -114,9 +113,9 @@ window.UNITS = [
     M('Which block adds 5 to score?', [[['change', 'score', 5]], [['set', 'score', 5]], [['say', V('score')]], [['change', 'score', -5]]], 'Set would replace it. Change adds.'),
   ], gens: ['bkVar', 'bkSetAgain'] },
   { n: 'Math and Luck', e: '🎲', tools: BK6, cards: [
-    ['Do the math', 'Round math blocks fit inside other blocks. `×` means multiply and `÷` means divide.', [['say', ['+', 12, 30]], ['say', ['*', 6, 7]], ['say', ['/', 20, 4]]]],
+    ['Do the math', 'Math blocks are round, so drop them into a white part. Each one has a space on both sides, for a number or another round block. `×` means multiply and `÷` means divide.', [['say', ['+', 12, 30]], ['say', ['*', 6, 7]], ['say', ['/', 20, 4]]]],
     ['Roll the dice', '**Random** picks a surprise number. Run this a few times!', [['say', ['join', 'You rolled a ', ['random', 1, 6]]]]],
-    ['Random art', 'Use random for x and y, and every picture is different.', [['clear', 'navy'], ['repeat', 25, [['stamp', '⭐', ['random', 0, 400], ['random', 0, 300], 25]]]]],
+    ['Random art', 'Numbers can be swapped for round blocks too. Here **random** sits on top of the numbers for x and y, so every picture is different.', [['clear', 'navy'], ['repeat', 25, [['stamp', '⭐', ['random', 0, 400], ['random', 0, 300], 25]]]]],
   ], tasks: [
     { t: 'Ask how old the player is, then say how old they’ll be in **10** years. Use **ask for a number**.', start: [['set', 'age', 0]], goals: [['A 9 year old will be 19', { in: ['9'], see: s => /\b19\b/.test(s.join(' ')) }], ['It works for any age', { in: ['12'], see: s => /\b22\b/.test(s.join(' ')) }]], hint: 'Set `age` to **ask for a number**. Then say `age` `+` 10.', sol: [['set', 'age', ['asknum', 'How old are you?']], ['say', ['+', V('age'), 10]]] },
     { t: 'Fill the sky! Use a **repeat** to stamp at least 10 things in **random** places.', start: [['clear', 'skyblue']], goals: [['It uses a repeat', { re: /for \(/ }], ['It uses random', { re: /random\(/ }], ['It stamps 10 or more', { draw: o => has(o, 'write').length >= 10 && new Set(has(o, 'write').map(x => x.a[1])).size > 3 }]], hint: 'Put a **stamp** in a **repeat**. Then drop **random** 0 to 400 into its x.', sol: [['clear', 'skyblue'], ['repeat', 12, [['stamp', '🎈', ['random', 0, 400], ['random', 0, 300], 40]]]] },
@@ -126,10 +125,12 @@ window.UNITS = [
     P([['set', 'x', 4], ['say', ['+', V('x'), V('x')]]], ['8', '44', '4', 'x + x'], '4 plus 4 is 8.'),
     M('Why use random in a game?', ['So it’s different each time', 'To make it faster', 'To save the score', 'To fix bugs'], 'Surprises make games fun.'),
   ], gens: ['bkMath', 'bkMath2'] },
-  { n: 'If This, Then That', e: '🔀', tools: BK7, cards: [
-    ['Ask yourself a question', '**If** only does what’s inside when the pointy block is **true**. Try changing 12 to 5.', [['set', 'score', 12], ['if', ['>', V('score'), 10], [['say', 'You win!']]], ['say', 'Game over']]],
-    ['Or else!', '**If / else** always does one or the other. Try different passwords.', [['set', 'word', ['ask', 'What’s the password?']], ['ifelse', ['=', V('word'), 'banana'], [['say', 'Welcome in!']], [['say', 'Go away!']]]]],
-    ['Three pointy blocks', '`=` checks if two things are the same. `<` means less than and `>` means more than.', [['set', 'coin', ['random', 1, 2]], ['ifelse', ['=', V('coin'), 1], [['say', 'Heads']], [['say', 'Tails']]]]],
+  { n: 'If and Else', e: '🔀', tools: BK7, cards: [
+    ['Only if', '**If** has a question at the top and a mouth below. It only does what’s in the mouth when the answer is **yes**. Try changing 12 to 5.', [['set', 'score', 12], ['if', ['>', V('score'), 10], [['say', 'You win!']]], ['say', 'Game over']]],
+    ['Pointy blocks are questions', 'The gap in an **if** is pointy, so only a pointy block fits. Those are **true** or **false**. Drag the loose question into the gap by its left end, then press Run. What if you turn the 3 into a 9?', { go: [['if', null, [['say', 'That’s true']]]], loose: [[24, 226, [['<', 3, 8]]]], vars: [] }],
+    ['Build a question', 'A question has two sides. On the **left** goes what you’re checking. On the **right** goes what you compare it with. Drop the round `score` block on the left side, over the 0.', { go: [['set', 'score', 12], ['if', ['>', 0, 10], [['say', 'New record!']]]], loose: [[206, 132, [V('score')]]], vars: [] }],
+    ['If / else', '**If / else** always does one or the other. Try different passwords.', [['set', 'word', ['ask', 'What’s the password?']], ['ifelse', ['=', V('word'), 'banana'], [['say', 'Welcome in!']], [['say', 'Go away!']]]]],
+    ['Same, less or more', '`=` checks if two things are the same. `<` means less than and `>` means more than.', [['set', 'coin', ['random', 1, 2]], ['ifelse', ['=', V('coin'), 1], [['say', 'Heads']], [['say', 'Tails']]]]],
   ], tasks: [
     { t: 'Ask for a number. If it’s **more than 100**, say `Big!`. Otherwise say `Small!`', start: [['set', 'n', ['asknum', 'Pick a number']]], goals: [['150 is Big!', { in: ['150'], out: ['Big!'] }], ['20 is Small!', { in: ['20'], out: ['Small!'] }]], hint: 'Use **if / else**. Put `n > 100` in the pointy space.', sol: [['set', 'n', ['asknum', 'Pick a number']], ['ifelse', ['>', V('n'), 100], [['say', 'Big!']], [['say', 'Small!']]]] },
     { t: 'Make a quiz question! Ask `What is 3 times 4?` Say `Correct!` for 12, and `Try again` for anything else.', start: [], goals: [['12 is Correct!', { in: ['12'], out: ['Correct!'] }], ['Anything else is Try again', { in: ['7'], out: ['Try again'] }]], hint: 'Save the answer with **ask for a number**, then check if it `=` 12.', sol: [['set', 'answer', ['asknum', 'What is 3 times 4?']], ['ifelse', ['=', V('answer'), 12], [['say', 'Correct!']], [['say', 'Try again']]]] },
@@ -142,7 +143,8 @@ window.UNITS = [
   { n: 'Smarter Loops', e: '🌀', tools: BK8, cards: [
     ['Count for me', '**Count** repeats too, but it also puts the number in a variable. It goes up by 1 each time.', [['count', 'n', 1, 5, [['say', V('n')]]]]],
     ['Use the number', 'The number changes every time, so you can draw patterns with it.', [['clear', 'white'], ['count', 'n', 1, 7, [['circle', ['*', V('n'), 50], 150, 22, 'purple']]]]],
-    ['Repeat until', '**Repeat until** keeps going until something is true. Good for games where you guess!', [['set', 'secret', ['random', 1, 5]], ['set', 'guess', 0], ['until', ['=', V('guess'), V('secret')], [['set', 'guess', ['asknum', 'Guess 1 to 5']]]], ['say', 'You got it!']]],
+    ['Repeat until', '**Repeat until** keeps going until something is true. It has a pointy gap for a question, just like an if. Good for games where you guess.', [['set', 'secret', ['random', 1, 5]], ['set', 'guess', 0], ['until', ['=', V('guess'), V('secret')], [['set', 'guess', ['asknum', 'Guess 1 to 5']]]], ['say', 'You got it!']]],
+    ['Two questions at once', '**And** is true when both sides are true. **Or** needs just one. Each side is a pointy gap, so each one gets a whole question. Try 12, and then 30.', [['set', 'age', ['asknum', 'How old are you?']], ['ifelse', ['and', ['>', V('age'), 9], ['<', V('age'), 15]], [['say', 'You can join this team']], [['say', 'Try another team']]]]],
   ], tasks: [
     { t: 'Say the 5 times table: `5`, `10`, `15` and so on up to `50`. Use a **count** block.', start: [['count', 'n', 1, 10, []]], goals: [['It says 5 up to 50', { out: ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'] }]], hint: 'Inside the loop, say `n × 5`.', sol: [['count', 'n', 1, 10, [['say', ['*', V('n'), 5]]]]] },
     { t: 'A guard keeps asking for the password **until** it’s `open sesame`. Then say `Come in!`', start: [['set', 'word', '']], goals: [['It keeps asking', { in: ['hi', 'please', 'open sesame'], out: ['Come in!'] }], ['It uses repeat until', { re: /while \(/ }]], hint: 'Put `word = open sesame` in **repeat until**. Inside it, set `word` to an **ask**.', sol: [['set', 'word', ''], ['until', ['=', V('word'), 'open sesame'], [['set', 'word', ['ask', 'Password?']]]], ['say', 'Come in!']] },
@@ -160,7 +162,7 @@ window.UNITS = [
   place: [P([['set', 'a', 3], ['change', 'a', 4], ['say', V('a')]], ['7', '4', '3', '34'], '3 plus 4 is 7.'), P([['set', 'n', 8], ['ifelse', ['<', V('n'), 5], [['say', 'Low']], [['say', 'High']]]], ['High', 'Low', 'Low then High', '8'], '8 isn’t less than 5.'), P([['count', 'n', 1, 3, [['say', ['*', V('n'), 2]]]]], ['2 then 4 then 6', '1 then 2 then 3', '6', '2 then 2 then 2'], 'n is 1, then 2, then 3.')] },
 
 { course: 'blocks', id: 'bk-move', e: '🕹️', n: 'Make It Move', d: 'Animation, keys and your first real game.', lessons: [
-  { n: 'Forever and Ever', e: '🎞️', tools: BK9, cards: [
+  { n: 'The Game Loop', e: '🎞️', tools: BK9, cards: [
     ['Animation is a trick', '**Forever** runs what’s inside 30 times a second. Move a little, then draw again. It looks like it’s moving!', [['set', 'x', 0], ['forever', [['change', 'x', 3], ['clear', 'navy'], ['stamp', '🚀', V('x'), 150, 60]]]]],
     ['Why paint first?', 'Paint the stage each time to wipe away the old picture. Take the **paint** block out and see what happens!', [['set', 'y', 0], ['forever', [['change', 'y', 4], ['clear', 'white'], ['circle', 200, V('y'), 20, 'red']]]]],
     ['Start outside', '**Set** goes above forever, so it only happens once. If it’s inside, it starts over 30 times a second and nothing moves.', [['set', 'size', 10], ['forever', [['change', 'size', 1], ['clear', 'pink'], ['stamp', '🎈', 200, 150, V('size')]]]]],
@@ -174,7 +176,7 @@ window.UNITS = [
     M('How do you make it move faster?', ['Change x by a bigger number', 'Make the stamp bigger', 'Add more colors', 'Paint twice'], 'Bigger steps look faster.'),
   ], gens: ['bkFrames', 'bkDir'] },
   { n: 'Take Control', e: '🎮', tools: BK10, cards: [
-    ['Listen for keys', '**Key held?** is true while the player holds that key. Use the arrow keys, or the buttons under the stage.', [['set', 'x', 200], ['forever', [['if', ['key', 'left'], [['change', 'x', -6]]], ['if', ['key', 'right'], [['change', 'x', 6]]], ['clear', 'skyblue'], ['stamp', '🚗', V('x'), 200, 70]]]]],
+    ['Listen for keys', '**Key held?** is a pointy block, so it goes in the gap of an **if**. It’s true while the player holds that key. Use the arrow keys, or the buttons under the stage.', [['set', 'x', 200], ['forever', [['if', ['key', 'left'], [['change', 'x', -6]]], ['if', ['key', 'right'], [['change', 'x', 6]]], ['clear', 'skyblue'], ['stamp', '🚗', V('x'), 200, 70]]]]],
     ['Up and down', 'It works the same way for `y`. Up makes y smaller.', [['set', 'y', 150], ['forever', [['if', ['key', 'up'], [['change', 'y', -6]]], ['if', ['key', 'down'], [['change', 'y', 6]]], ['clear', 'navy'], ['stamp', '🛸', 200, V('y'), 70]]]]],
     ['Stay on the stage', 'When it goes too far, bring it back. This car shows up again on the other side.', [['set', 'x', 0], ['forever', [['change', 'x', 8], ['if', ['>', V('x'), 420], [['set', 'x', -20]]], ['clear', 'gray'], ['stamp', '🏎️', V('x'), 150, 70]]]]],
   ], tasks: [
@@ -186,9 +188,9 @@ window.UNITS = [
     M('Which one means “the player went off the right side”?', [[['>', V('x'), 400]], [['<', V('x'), 0]], [['>', V('y'), 300]], [['=', V('x'), 0]]], 'The stage is 400 wide.'),
     M('What should the up key do?', [[['change', 'y', -5]], [['change', 'y', 5]], [['change', 'x', -5]], [['set', 'y', 300]]], 'Up is a smaller y.'),
   ], gens: ['bkDir', 'bkFrames'] },
-  { n: 'Bump!', e: '💥', tools: BK11, cards: [
+  { n: 'Collisions', e: '💥', tools: BK11, cards: [
     ['Are they touching?', 'The computer can’t see. It checks numbers! When the mouse’s x gets past the cheese’s x, they touch.', [['set', 'x', 0], ['forever', [['change', 'x', 4], ['clear', 'gold'], ['stamp', '🧀', 300, 150, 60], ['stamp', '🐭', V('x'), 150, 50], ['if', ['>', V('x'), 280], [['stamp', 'Yum!', 200, 60, 50]]]]]]],
-    ['Between two numbers', 'Use **and** to check that it’s near: more than one number **and** less than another.', [['set', 'x', 0], ['forever', [['change', 'x', 3], ['clear', 'white'], ['box', 180, 100, 40, 100, 'green'], ['circle', V('x'), 150, 15, 'red'], ['if', ['and', ['>', V('x'), 165], ['<', V('x'), 235]], [['stamp', 'Touching!', 200, 50, 40]]]]]]],
+    ['Between two numbers', 'Use **and** to check that it’s near: more than one number **and** less than another. Both gaps get a whole question, with `x` in each.', [['set', 'x', 0], ['forever', [['change', 'x', 3], ['clear', 'white'], ['box', 180, 100, 40, 100, 'green'], ['circle', V('x'), 150, 15, 'red'], ['if', ['and', ['>', V('x'), 165], ['<', V('x'), 235]], [['stamp', 'Touching!', 200, 50, 40]]]]]]],
     ['Bounce', 'Keep the speed in a variable. When the ball hits a side, flip the speed.', [['set', 'x', 200], ['set', 'speed', 7], ['forever', [['change', 'x', V('speed')], ['if', ['>', V('x'), 380], [['set', 'speed', -7]]], ['if', ['<', V('x'), 20], [['set', 'speed', 7]]], ['clear', 'skyblue'], ['stamp', '⚽', V('x'), 150, 50]]]]],
   ], tasks: [
     { t: 'When the dog reaches the bone (x more than `290`), stamp the word `Woof!`', start: [['set', 'x', 0], ['forever', [['change', 'x', 10], ['clear', 'green'], ['stamp', '🦴', 320, 150, 50], ['stamp', '🐕', V('x'), 150, 60]]]], goals: [['No Woof! at the start', { frames: 10, draw: o => !has(o, 'write', t => /woof/i.test(t)).length }], ['Woof! at the bone', { frames: 40, draw: o => has(o, 'write', t => /woof/i.test(t)).length }]], hint: 'Add an **if** with `x > 290` at the end of forever. Put a **stamp** inside and type `Woof!`', sol: [['set', 'x', 0], ['forever', [['change', 'x', 10], ['clear', 'green'], ['stamp', '🦴', 320, 150, 50], ['stamp', '🐕', V('x'), 150, 60], ['if', ['>', V('x'), 290], [['stamp', 'Woof!', 200, 60, 40]]]]]] },
