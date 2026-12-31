@@ -42,12 +42,13 @@ const Quiz = (() => {
   const codey = (t, lang) => lang !== 'blocks' && (/[;(){}=[\]]|^[^\w\s]+$|<\/?\w/.test(t) || (lang === 'py' && /^\s*(if|for|while|def|import|print)\b.*[:\w]$/.test(t) && /:$|^import/.test(t)) || (isWeb(lang) && /^[.#@]?[\w-]+: |^[.#][\w-]+$/.test(t)));
   /** Shows an answer the way the program would: one message on each line. */
   const output = t => (/^(nothing|An error)$/.test(t) ? h('em', {}, t) : t.split(' then ').map(l => h('span', { class: 'out-line' }, l)));
+  const label = (o, q) => (Array.isArray(o.label) ? Blocks.view(o.label, false) : codey(o.label, q.lang) ? h('code', {}, colorCode(o.label, q.lang)) : q.run ? output(o.label) : o.label);
   function optionGrid(q, done) {
     const els = q.options.map(o => h('button', { class: 'opt' + (codey(o.label, q.lang) ? ' mono' : ''), onclick() {
       els.forEach((el, x) => { el.disabled = true; if (q.options[x].right && (o.right || q.reveal)) el.classList.add('good'); });
       if (!o.right) this.classList.add('bad');
       done(o.right ? 1 : 0);
-    } }, Array.isArray(o.label) ? Blocks.view(o.label, false) : codey(o.label, q.lang) ? h('code', {}, colorCode(o.label, q.lang)) : q.run ? output(o.label) : o.label));
+    } }, label(o, q)));
     takeAway(els.filter((_, i) => !q.options[i].right), q.easier);
     return h('div', { class: 'opts' }, els);
   }
@@ -104,5 +105,5 @@ const Quiz = (() => {
     }
     next();
   }
-  return { run, render, title, aloud };
+  return { run, render, title, aloud, label };
 })();

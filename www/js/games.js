@@ -38,11 +38,11 @@ function robotWalk(level, tiles) {
   const moves = robotMoves(tiles); if (!moves) return { steps: [], error: 'Every Repeat needs a } to close it.' };
   const steps = [];
   for (const [m, tile] of moves) {
-    if (m === 'F') { const nx = x + DIRS[d % 4][0], ny = y + DIRS[d % 4][1]; if (!g[ny] || !g[ny][nx] || g[ny][nx] === '#') { steps.push({ x, y, d, tile, bump: true }); return { steps, error: 'Bump! The robot hit something.' }; } x = nx; y = ny; } else d += m === 'L' ? 3 : 1;
+    if (m === 'F') { const nx = x + DIRS[d % 4][0], ny = y + DIRS[d % 4][1]; if (!g[ny] || !g[ny][nx] || g[ny][nx] === '#') { steps.push({ x, y, d, tile, bump: true }); return { steps, error: 'Bump! You walked into a tree.' }; } x = nx; y = ny; } else d += m === 'L' ? 3 : 1;
     steps.push({ x, y, d, tile, turn: m === 'L' ? -1 : m === 'R' ? 1 : 0 });
     if (g[y][x] === 'G') return { steps, won: true };
   }
-  return { steps, error: 'So close! The robot stopped before the flag.' };
+  return { steps, error: 'So close! You stopped before the flag.' };
 }
 function robotCode(tiles, py) {
   if (py) { let d = 0, v = 0; const out = []; tiles.forEach((t, i) => { if (t === '}') { d = Math.max(0, d - 1); return; } out.push('    '.repeat(d) + (t === 'F' ? 'forward()' : t === 'L' ? 'turn_left()' : t === 'R' ? 'turn_right()' : `for ${'ijkm'[v++ % 4]} in range(${t}):`)); if (/\d/.test(t)) { d++; if (tiles[i + 1] === undefined || tiles[i + 1] === '}') out.push('    '.repeat(d) + 'pass'); } }); return out.join('\n'); }
@@ -50,22 +50,22 @@ function robotCode(tiles, py) {
 
 const GAMES = {
   robot: {
-    name: 'Robot Path', e: '🤖', how: 'Give the robot instructions to reach the flag. Watch them turn into real code!',
+    name: 'Pathfinder', e: '🧭', how: 'You’re lost in the woods. Write the steps that get you to the flag, and watch them turn into real code!',
     play(ctx) {
       const start = Store.best('robot') >= ROBOT_LEVELS.length ? 0 : Store.best('robot'); let n = start, tiles = [], busy = false, timer = 0, tries = 0;
       const names = { F: ['⬆️', 'Forward'], L: ['↩️', 'Left'], R: ['↪️', 'Right'], 2: ['🔁', 'Repeat 2'], 3: ['🔁', 'Repeat 3'], 4: ['🔁', 'Repeat 4'], '}': ['}', 'End repeat'] };
       const head = h('p', { class: 'hint', 'aria-live': 'polite' }), grid = h('div', { class: 'bot-grid' }), list = h('div', { class: 'bot-prog' }), code = h('div', { class: 'bot-code' });
       const go = h('button', { class: 'btn', onclick: run }, '▶ Go!'), undo = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles.pop(); place(); draw(); } }, 'Undo'), wipe = h('button', { class: 'btn small ghost', onclick: () => { if (busy) return; tiles = []; place(); draw(); } }, 'Clear');
-      const palette = h('div', { class: 'chips' }), robot = h('span', { class: 'bot' }, byteFace('happy'), h('i', {}, '▲'));
+      const palette = h('div', { class: 'chips' }), hero = h('canvas', { width: 160, height: 160, 'aria-hidden': 'true' }), robot = h('span', { class: 'bot' }, hero, h('i', {}, '▲')), dress = (side = 0) => { const c = hero.getContext('2d'), paint = () => { c.clearRect(0, 0, 160, 160); drawPerson(c, 80, 150, 138, { face: you(), shirt: HOODIE, side, ready: paint }); }; paint(); };
       ctx.body.append(head, h('div', { class: 'bot-play' }, grid, h('div', { class: 'bot-side' }, palette, list, h('div', { class: 'row wrap' }, go, undo, wipe), code)), h('button', { class: 'btn small ghost bot-done', onclick: finish }, 'I’m done for now'));
       ctx.cleanup(() => clearTimeout(timer));
       const lvl = () => ROBOT_LEVELS[n];
-      function put(s) { const w = lvl().map[0].length, hh = lvl().map.length; robot.style.cssText = `width:${100 / w}%;height:${100 / hh}%;left:${s.x * 100 / w}%;top:${s.y * 100 / hh}%`; robot.lastChild.style.transform = `rotate(${s.d * 90}deg)`; }
+      function put(s) { const w = lvl().map[0].length, hh = lvl().map.length; robot.style.cssText = `width:${100 / w}%;height:${100 / hh}%;left:${s.x * 100 / w}%;top:${s.y * 100 / hh}%`; robot.lastChild.style.transform = `rotate(${s.d * 90}deg)`; dress([0, 1, 0, -1][(s.d % 4 + 4) % 4]); }
       function place() { const m = lvl().map, y = m.findIndex(r => r.includes('S')); put({ x: m[y].indexOf('S'), y, d: lvl().face }); }
       function level() {
         const m = lvl().map; tiles = []; tries = 0; busy = false; grid.style.cssText = `--w:${m[0].length};--h:${m.length}`;
-        grid.replaceChildren(...m.flatMap(r => [...r].map(c => h('i', { class: c === '#' ? 'wall' : '' }, c === 'G' ? '🚩' : ''))), robot); place();
-        setText(head, lvl().tip || `Reach the flag with ${lvl().max} tiles or fewer. ▲ shows where the robot is looking.`); draw();
+        grid.replaceChildren(...m.flatMap(r => [...r].map(c => h('i', { class: c === '#' ? 'wall' : '' }, c === 'G' ? '🚩' : c === '#' ? '🌲' : ''))), robot); place();
+        setText(head, lvl().tip || `Reach the flag with ${lvl().max} tiles or fewer. ▲ shows which way you’re facing.`); draw();
       }
       function draw(now) {
         ctx.status(`Level ${n + 1} of ${ROBOT_LEVELS.length} · ${tiles.length} of ${lvl().max} tiles`);
@@ -87,30 +87,30 @@ const GAMES = {
     },
   },
   bugs: {
-    name: 'Bug Hunt', e: '🐞', get how() { const c = bugCourse(); return `${c ? c.n + ': one' : 'One'} line in each program is broken. Tap it! You have three hearts.`; },
+    name: 'Bug Hunt', e: '🐞', get how() { const c = bugCourse(); return `${c ? c.n + ': a' : 'A'} glitch broke one line in each program. Find the line, and it takes a hit. You have three hearts.`; },
     play(ctx) {
       const course = bugCourse(), { own, made } = bugsFor(course), mine = shuffle(own).slice(0, made.length ? 6 : 10).map(w => Q.ready(w, null, course.id));
       const list = shuffle([...mine, ...(made.length ? Array.from({ length: 10 - mine.length }, () => Q.gen(one(made))) : [])]);
-      let i = 0, left = 3, score = 0;
+      let i = 0, left = 3, score = 0, row = 0; const foe = Battle.scene(VALLEY, Math.floor(Math.random() * 5), '🔧'), hold = h('div', {}); ctx.cleanup(foe.stop); ctx.body.classList.add('fighting'); ctx.body.append(foe.el, hold);
       const next = () => {
         if (i >= list.length || !left) return ctx.end({ score, f: score / list.length, text: `You squashed ${plural(score, 'bug')}.` });
         const q = list[i++], box = h('div', { class: 'q-body in' }); ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`);
-        ctx.body.replaceChildren(h('h2', { class: 'q' }, 'Where’s the bug?'), box);
-        Quiz.render.bug({ ...q, reveal: true }, box, f => { Store.answer(q.key, !!f); if (f) { score++; Sound.play('right'); } else { left--; Sound.play('wrong'); } ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`); const b = h('button', { class: 'btn', onclick: next }, i >= list.length || !left ? 'Finish' : 'Next bug'); box.append(h('p', {}, rich(q.x)), b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); });
+        hold.replaceChildren(h('h2', { class: 'q' }, 'Where’s the bug?'), box); ctx.body.scrollTop = 0;
+        Quiz.render.bug({ ...q, reveal: true }, box, f => { Store.answer(q.key, !!f); if (f) { score++; row++; foe.hit(row); foe.set(1 - score / list.length); Sound.play('right'); } else { left--; row = 0; foe.miss(); Sound.play('wrong'); } ctx.status(`${hearts(left)} · ${plural(score, 'bug')}`); const b = h('button', { class: 'btn', onclick: next }, i >= list.length || !left ? 'Finish' : 'Next bug'); box.append(h('p', {}, rich(q.x)), b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); });
       };
       next();
     },
   },
   rush: {
-    name: 'Output Rush', e: '⚡', get how() { const c = courseById(Store.course); return c.id === 'web' ? 'HTML + CSS: read the code, then tap the picture it makes. How many can you get in 60 seconds?' : `${c.id === 'apps' ? 'JavaScript' : c.n}: what does the code output? Answer as many as you can in 60 seconds.`; },
+    name: 'Output Rush', e: '⚡', get how() { const c = courseById(Store.course); return c.id === 'web' ? 'HTML + CSS: a glitch is chasing you! Read the code and tap the picture it makes. Every right answer gets you further away. You have 60 seconds.' : `${c.id === 'apps' ? 'JavaScript' : c.n}: a glitch is chasing you! Say what the code outputs. Every right answer gets you further away. You have 60 seconds.`; },
     play(ctx) {
       const c = Store.course, names = c === 'web' ? [] : rushGens(c); let score = 0, tries = 0, t = 60, wait = 0, over = false, last = null;
-      const bar = h('i', { class: 'go', style: 'animation-duration:60s' }), box = h('div', { class: 'q-body' }); ctx.body.append(h('div', { class: 'timer' }, bar), box);
+      const bar = h('i', { class: 'go', style: 'animation-duration:60s' }), box = h('div', { class: 'q-body' }), run = chase(ctx); ctx.body.append(run.el, h('div', { class: 'timer' }, bar), box);
       const show = () => ctx.status(`${t}s · ${score} right`), clock = setInterval(() => { t--; show(); if (t <= 0) end(); }, 1000);
       ctx.cleanup(() => { clearInterval(clock); clearTimeout(wait); });
       function end() { if (over) return; over = true; clearInterval(clock); clearTimeout(wait); ctx.end({ score, f: Math.min(1, score / 12), text: `${score} right out of ${tries}.` }); }
       function next() {
-        if (over) return; const said = f => { tries++; if (f) score++; Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); };
+        if (over) return; const said = f => { tries++; if (f) score++; run.said(f); Sound.play(f ? 'pop' : 'wrong'); show(); wait = setTimeout(next, f ? 350 : 1500); };
         if (c === 'web') { const q = PagePics.make(last); last = q.name; box.replaceChildren(h('h2', { class: 'q small' }, 'Which picture does this code make?')); PagePics.ask(q, box, said); }
         else { const q = Q.gen(one(names)); box.replaceChildren(h('h2', { class: 'q small' }, rich(q.q))); Quiz.render.choice({ ...q, reveal: true }, box, f => { Store.answer(q.key, !!f); said(f); }); }
         ctx.body.scrollTop = 0;
@@ -119,12 +119,12 @@ const GAMES = {
     },
   },
   match: {
-    name: 'Code Match', e: '🎴', how: 'Turn over two cards at a time. Match each piece of code with what it does.',
+    name: 'Code Match', e: '🎴', how: 'Glitches are sitting on the town’s code cards. Turn over two at a time and match each piece of code with what it does to clear them off.',
     play(ctx) {
       const pairs = sample(matchPairs(Store.course), 6); let first = null, lock = false, turns = 0, found = 0, t = 0;
       const cards = shuffle(pairs.flatMap(([a, b], id) => [{ id, code: a }, { id, text: b }]));
-      const grid = h('div', { class: 'cards' }, cards.map((c, i) => { c.i = i; return (c.el = h('button', { class: 'card', 'aria-label': `Card ${i + 1}, face down`, onclick: () => flip(c) }, h('span', { class: 'card-in' }, h('span', { class: 'back' }, '</>'), h('span', { class: 'front' }, c.code ? h('code', {}, colorCode(c.code, Store.course)) : c.text)))); }));
-      const note = h('p', { class: 'hint', 'aria-live': 'polite' }, 'Pick two cards.'); ctx.body.append(grid, note); ctx.cleanup(() => clearTimeout(t));
+      const grid = h('div', { class: 'cards' }, cards.map((c, i) => { c.i = i; return (c.el = h('button', { class: 'card', 'aria-label': `Card ${i + 1}, face down`, onclick: () => flip(c) }, h('span', { class: 'card-in' }, h('span', { class: 'back' }, glitchBack(i % 5)), h('span', { class: 'front' }, c.code ? h('code', {}, colorCode(c.code, Store.course)) : c.text)))); }));
+      const note = h('p', { class: 'hint', 'aria-live': 'polite' }, 'Pick two cards.'); ctx.body.append(grid, h('div', { class: 'row match-me' }, portrait({ e: you(), c: HOODIE }, 72), note)); ctx.cleanup(() => clearTimeout(t));
       const face = (c, up) => { c.el.classList.toggle('up', up); c.el.setAttribute('aria-label', up ? c.code || c.text : `Card ${c.i + 1}, face down`); };
       const show = () => ctx.status(`${found} of 6 pairs · ${plural(turns, 'turn')}`);
       function flip(c) {

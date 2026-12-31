@@ -1,6 +1,5 @@
 /* The Coducation IDE. Always dark, like most code editors, whatever the rest of the app looks like. */
-body.ide-open { overflow: hidden; background: #1e1e1e; }
-body.ide-open #toasts { top: auto; bottom: 40px; }
+body:has(.panel .ide) #toasts { top: auto; bottom: 60px; }
 .ide {
   color-scheme: dark; --edge: #333; --dim: #a5a5a5; --hot: #3794ff;
   --code: #1e1e1e; --tc: #7cb668; --ts: #ce9178; --tn: #b5cea8; --tk: #c993d6; --tf: #dcdcaa;

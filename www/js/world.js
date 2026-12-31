@@ -129,13 +129,12 @@ const World = (() => {
 
   // ── The screen ──
   function screen(page) {
-    if (!Store.place('blocks')) { const c = Store.read('course'); Store.setPlace('blocks', 1); if (c) Store.course = c; }
-    const cv = h('canvas', { class: 'world-map', tabindex: '0', role: 'img', 'aria-label': 'The map. Use the arrow keys to walk, and Enter to use what’s next to you. The button at the top takes you to your next job.' }), aim = h('button', { class: 'world-goal', onclick: () => { const g = goal(); if (g) visit(g.t); } }), act = h('button', { class: 'btn world-act', hidden: true, onclick: () => near && use(near) }), said = h('div', { class: 'sr', 'aria-live': 'polite' });
+    const cv = h('canvas', { class: 'world-map', tabindex: '0', role: 'img', 'aria-label': 'The map. Use the arrow keys to walk, and Enter to use what’s next to you. The button under the tabs takes you to your next job.' }), aim = h('button', { class: 'world-goal', onclick: () => { const g = goal(); if (g) visit(g.t); else App.go('learn'); } }), act = h('button', { class: 'btn world-act', hidden: true, onclick: () => near && use(near) }), said = h('div', { class: 'sr', 'aria-live': 'polite' });
     const knob = h('i'), stick = h('div', { class: 'stick', 'aria-hidden': 'true', onpointerdown(e) { e.preventDefault(); stick.setPointerCapture(e.pointerId); steer(e); }, onpointermove(e) { if (stick.hasPointerCapture(e.pointerId)) steer(e); }, onpointerup: () => loose(), onpointercancel: () => loose(), onlostpointercapture: () => loose(), oncontextmenu: e => e.preventDefault() }, knob), talkBox = h('div', { class: 'chat', hidden: true, role: 'dialog', 'aria-label': 'Talking' });
-    const el = h('main', { class: 'world', onpointermove: e => el.classList.toggle('mouse', e.pointerType === 'mouse'), onpointerdown: e => el.classList.toggle('mouse', e.pointerType === 'mouse') }, cv, h('header', { class: 'world-top' }, h('button', { class: 'round', 'aria-label': 'Back to Home', onclick: () => App.go('home') }, '✕'), aim), stick, h('div', { class: 'world-low' }, act), talkBox, said);
+    const el = h('main', { class: 'world', onpointermove: e => el.classList.toggle('mouse', e.pointerType === 'mouse'), onpointerdown: e => el.classList.toggle('mouse', e.pointerType === 'mouse') }, cv, h('header', { class: 'world-top' }, aim), stick, h('div', { class: 'world-low' }, act), talkBox, said);
     const c = cv.getContext('2d'), buddy = new Image(); buddy.src = 'data:image/svg+xml,' + encodeURIComponent(byteFace('happy').innerHTML.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="208" height="208" '));
     const was = Store.read('worldAt:' + Store.me().id), start = was && free(was[0], was[1]) ? was : [1, ROADS[0]];
-    let me = { x: start[0], y: start[1], fx: start[0], fy: start[1], p: 1, side: 1 }, pal = { x: me.x - .8, y: me.y }, path = [], then = null, near = null, busy = false, held = null, cam = null, size = 48, vw = 0, vh = 0, raf = 0, last = 0, dead = false, bits = [], bubbles = [], moved = 0, fx = null;
+    let me = { x: start[0], y: start[1], fx: start[0], fy: start[1], p: 1, side: 1 }, pal = { x: me.x - .8, y: me.y }, path = [], then = null, near = null, busy = false, held = null, cam = null, size = 48, vw = 0, vh = 0, raf = 0, last = 0, dead = false, bits = [], bubbles = [], moved = 0, fx = null, covered = false, stale = true;
     const boards = {}; // pictures made by the player's code
 
     // Their drawings: run the saved program once and keep the picture
@@ -145,9 +144,9 @@ const World = (() => {
     }
     /** Runs a program and collects what it says and draws. Stops after a few seconds if it goes on. */
     function perform(code) {
-      return new Promise(ok => { const scr = createScreen(), says = []; let drew = false, job = null, over = false; const end = () => { if (over) return; over = true; clearTimeout(t); if (job) job.stop(); ok({ says, pic: drew ? scr.el : null }); }, t = setTimeout(end, 4000);
+      return new Promise(ok => { const scr = createScreen(), says = []; let drew = false, beeps = 0, job = null, over = false; const end = () => { if (over) return; over = true; clearTimeout(t); if (job) job.stop(); ok({ says, pic: drew ? scr.el : null }); }, t = setTimeout(end, 4000);
         let src; try { src = Blocks.js(Blocks.read(code)); } catch (_) { return end(); }
-        job = Runner.run(src, { say: v => { if (says.length < 12) says.push(['say', v]); }, draw: ops => { drew = true; scr.draw(ops); }, beep() {}, ask: (q, reply) => { const a = /food|eat|like/i.test(q) ? 'tacos' : Store.me().name; says.push(['ask', q], ['answer', a]); reply(a); }, error: end, end }, { lang: 'blocks' }); if (over) job.stop(); });
+        job = Runner.run(src, { say: v => { if (says.length < 12) says.push(['say', v]); }, draw: ops => { drew = true; scr.draw(ops); }, beep: hz => { if (beeps++ < 12) says.push(['beep', hz]); }, ask: (q, reply) => { const a = /food|eat|like/i.test(q) ? 'tacos' : Store.me().name; says.push(['ask', q], ['answer', a]); reply(a); }, error: end, end }, { lang: 'blocks' }); if (over) job.stop(); });
     }
 
     // ── Talking ──
@@ -167,7 +166,8 @@ const World = (() => {
 
     // ── Using things ──
     function use(t) {
-      if (busy || dead) return; const who = t.i !== undefined && T(t.i), nah = [['OK', () => {}, 'ghost']], first = !openAll() && t.i > 0 && !won(t.i - 1) && !bossDone(U) ? t.i - 1 : -1;
+      if (busy || dead) return; if (!Store.place('blocks')) { const c = Store.read('course'); Store.setPlace('blocks', 1); if (c) Store.course = c; } // doing something here starts the Blocks course
+      const who = t.i !== undefined && T(t.i), nah = [['OK', () => {}, 'ghost']], first = !openAll() && t.i > 0 && !won(t.i - 1) && !bossDone(U) ? t.i - 1 : -1;
       if (first >= 0) return talk(null, [`Let’s finish the last place first. ${goal()?.text || ''}!`]);
       if (t.kind === 'person') {
         const g = goal(), l = unit.lessons[t.i]; if (!learned(t.i)) return talk(who, [who.hi, `Here’s **${POWERS[t.i][0]}**. Run each of my programs to charge it up!`], [['Not now', () => {}, 'ghost'], ['Teach me!', () => teach(t.i)]]);
@@ -192,13 +192,13 @@ const World = (() => {
     async function show(t) {
       busy = true; path = []; loose(); act.hidden = true; fx = { t, k: 0, on: false }; const board = t.kind === 'board' || t.kind === 'stage', r = await (board ? paintBoard(t) : perform(Store.read('ran:' + key(t.i, ':t' + t.n)) || unit.lessons[t.i].tasks[t.n].sol)); if (dead) return;
       if (board) { fx.on = true; spark(t, 26); Sound.play('win'); }
-      for (const [k, text] of r.says) { if (dead) return; if (k === 'answer') bubble('me', text); else bubble(t, text, 1500, 1); fx.k++; fx.at = performance.now(); if (k === 'say') Sound.play(t.kind === 'door' && /knock/i.test(text) ? 'tap' : 'pop'); await wait(reducedMotion() ? 500 : 800); }
+      for (const [k, text] of r.says) { if (dead) return; if (k === 'beep') { Sound.beep(text); await wait(280); continue; } if (k === 'answer') bubble('me', text); else bubble(t, text, 1500, 1); fx.k++; fx.at = performance.now(); if (k === 'say') Sound.play(t.kind === 'door' && /knock/i.test(text) ? 'tap' : 'pop'); await wait(reducedMotion() ? 500 : 800); }
       if (dead) return; if (!board) { fx.on = true; fx.at = performance.now(); spark(t, 18); Sound.play('win'); await wait(700); } if (dead) return; fx = null; busy = false; look();
       const g = goal(); if (g && g.t.kind === 'foe' && g.t.i === t.i) talk(T(t.i), [T(t.i).ready], [['Later', () => {}, 'ghost'], ['To the gate!', () => visit(g.t)]]);
     }
     const spark = (t, n) => { if (!reducedMotion()) for (let i = 0; i < n; i++) bits.push({ x: t.x + .5, y: t.y - .3, vx: (Math.random() - .5) * 5, vy: -Math.random() * 5 - 1, life: 1, c: one(['#ffd257', '#ff8fb1', '#8ec5ff', '#7de8a8', '#fff']) }); };
     function beaten(i) { const t = i < N ? byId('foe' + i) : byId('boss' + (N + 1)); fx = { t, bye: performance.now() }; spark(t, 40); Sound.play('level'); setTimeout(() => { fx = null; }, 900);
-      setTimeout(() => { if (dead || busy) return; if (i === N) talk(null, [th.end, 'You finished the first adventure! This is a test world, so the road ends here for now.'], [['Keep exploring', () => {}]]); else { const g = goal(); talk(null, [`The color is back! ${g ? `Next: ${g.text.replace(/^./, x => x.toLowerCase())}.` : ''}`], g ? [['Look around', () => {}, 'ghost'], ['Go there', () => visit(g.t)]] : undefined); } }, 1300); }
+      setTimeout(() => { if (dead || busy) return; if (i === N) talk(null, [th.end, 'You finished the first adventure! The road ends here for now, and more places are on the way. Until then, there are more lessons in Home.'], [['Keep exploring', () => {}]]); else { const g = goal(); talk(null, [`The color is back! ${g ? `Next: ${g.text.replace(/^./, x => x.toLowerCase())}.` : ''}`], g ? [['Look around', () => {}, 'ghost'], ['Go there', () => visit(g.t)]] : undefined); } }, 1300); }
 
     // ── Moving ──
     const here = t => { const [x, y] = front(t); return me.x === x && me.y === y; };
@@ -208,7 +208,7 @@ const World = (() => {
     function look() {
       near = path.length || busy ? null : THINGS.find(t => here(t) && !(t.kind === 'foe' && saved(t.i))) || THINGS.find(t => Math.abs(t.x - me.x) + Math.abs(t.y - me.y) <= 1 + wide(t) && Math.abs(t.y - me.y) <= 1 && !(t.kind === 'foe' && saved(t.i))) || null;
       act.hidden = !near; if (near) setText(act, (LABEL[near.kind] || (t => `🔧 ${spotOf(t)[0]}`))(near));
-      const g = goal(), d = g && Math.sign(Math.round(g.t.x - me.x)); aim.replaceChildren(h('span', {}, g ? '🎯' : '🏆'), h('b', {}, g ? g.text : 'You saved everyone!'), g ? h('span', { class: 'go' }, d < 0 ? '◀' : '▶') : ''); aim.disabled = !g; stick.hidden = busy;
+      const g = goal(), d = g && Math.sign(Math.round(g.t.x - me.x)); aim.replaceChildren(h('span', {}, g ? '🎯' : '🏆'), h('b', {}, g ? g.text : 'More lessons'), g ? h('span', { class: 'go' }, d < 0 ? '◀' : '▶') : ''); stick.hidden = busy;
     }
     function arrive() { Store.write('worldAt:' + Store.me().id, [me.x, me.y]); if (!path.length) { const t = then; then = null; look(); if (t) use(t); } }
     /** Walks one way until told to stop. Always at least one step, however short the press was. */
@@ -221,7 +221,7 @@ const World = (() => {
     }
     function loose() { held = null; knob.style.transform = ''; stick.classList.remove('on'); }
     const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
-    const kd = e => { if (dead || Stage.live || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return; const d = DIRS[e.key] || DIRS[e.key.toLowerCase()]; if (busy) return; if (d) { e.preventDefault(); if (!e.repeat) head(d); } else if ((e.key === 'Enter' || e.key === ' ') && !/BUTTON/.test(document.activeElement?.tagName) && near) { e.preventDefault(); use(near); } };
+    const kd = e => { if (dead || covered || Stage.live || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return; const d = DIRS[e.key] || DIRS[e.key.toLowerCase()]; if (busy) return; if (d) { e.preventDefault(); if (!e.repeat) head(d); } else if ((e.key === 'Enter' || e.key === ' ') && !/BUTTON/.test(document.activeElement?.tagName) && near) { e.preventDefault(); use(near); } };
     const ku = e => { const d = DIRS[e.key] || DIRS[e.key.toLowerCase()]; if (d && held && held[0] === d[0] && held[1] === d[1]) held = null; }, blur = () => { held = null; };
     cv.addEventListener('click', e => {
       if (busy) return; const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / size + cam.x), fy = (e.clientY - r.top) / size + cam.y, y = Math.floor(fy);
@@ -277,7 +277,7 @@ const World = (() => {
     }
     const spotX = () => me.fx + (me.x - me.fx) * me.p, spotY = () => me.fy + (me.y - me.fy) * me.p;
     function frame(now) {
-      if (dead) return; raf = requestAnimationFrame(frame); if (Stage.live || !vw) return; const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (dead) return; if (!vw || ((Stage.live || covered) && !stale)) { setTimeout(() => { if (!dead) raf = requestAnimationFrame(frame); }, 120); return; } raf = requestAnimationFrame(frame); stale = false; const dt = Math.min(.05, (now - last) / 1000); last = now;
       // walk
       if (me.p < 1) { me.p = Math.min(1, me.p + dt * (path.length > 14 ? 13 : 6.5)); if (me.p === 1) { me.fx = me.x; me.fy = me.y; arrive(); } }
       if (me.p === 1 && !busy) { let next = path.shift(); if (!next && held) { const [a, b] = [me.x + held[0], me.y + held[1]]; if (held[0]) me.side = held[0]; if (free(a, b)) next = [a, b]; else if (!near) look(); } if (next) { if (!free(...next)) { path = []; then = null; look(); } else { if (next[0] !== me.x) me.side = Math.sign(next[0] - me.x); me.fx = me.x; me.fy = me.y; [me.x, me.y] = next; me.p = 0; near = null; act.hidden = true; } } }
@@ -299,17 +299,21 @@ const World = (() => {
       bits = bits.filter(b => b.life > 0); for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 9 * dt; b.life -= dt; c.globalAlpha = clamp(b.life, 0, 1); r2(sx(b.x), sy(b.y), S(.14), S(.14), S(.03), b.c); } c.globalAlpha = 1;
       bubbles = bubbles.filter(b => b.end > now); bubbles.forEach(b => sayBubble(b, now));
     }
-    function fit() { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); vw = r.width; vh = r.height; cv.width = Math.round(vw * d); cv.height = Math.round(vh * d); c.setTransform(d, 0, 0, d, 0, 0); size = clamp(Math.min(vw / 8.5, vh / 11), 40, 76); cam = null; }
+    function fit() { const r = el.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); vw = r.width; vh = r.height; cv.width = Math.round(vw * d); cv.height = Math.round(vh * d); c.setTransform(d, 0, 0, d, 0, 0); size = clamp(Math.min(vw / 8.5, vh / 11), 40, 76); cam = null; stale = true; }
+    const paintBoards = () => THINGS.filter(t => !boards[t.id] && ((t.kind === 'board' && fixed(t.i, t.n)) || (t.kind === 'stage' && built(U)))).forEach(t => { if (!(pending && pending.play === t)) paintBoard(t); });
+    /** You're on the map: show what your code did, or say hello the first time. */
+    function arrived() {
+      const p = pending; pending = null; if (p && p.play) show(p.play); else if (p && p.beat !== undefined) beaten(p.beat); else if (!Store.read('worldSeen:' + Store.me().id)) { Store.write('worldSeen:' + Store.me().id, 1); talk(null, th.start, [['Let’s go!', () => {}]]); }
+    }
+    /** Something opened over the map, or closed again. */
+    screen.cover = on => { const was = covered; covered = on; el.inert = on; if (on) { path = []; then = null; loose(); return; } if (was) (talkBox.hidden ? cv : talkBox.querySelector('.row .btn:last-child')).focus({ preventScroll: true }); look(); paintBoards(); arrived(); };
     page.after(() => {
       fit(); look(); addEventListener('resize', fit); addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur); raf = requestAnimationFrame(t => { last = t; frame(t); }); cv.focus({ preventScroll: true });
-      THINGS.filter(t => (t.kind === 'board' && fixed(t.i, t.n)) || (t.kind === 'stage' && built(U))).forEach(t => { if (!(pending && pending.play === t)) paintBoard(t); });
-      const p = pending; pending = null; if (p && p.play) show(p.play); else if (p && p.beat !== undefined) beaten(p.beat); else if (!Store.read('worldSeen:' + Store.me().id)) { Store.write('worldSeen:' + Store.me().id, 1); talk(null, th.start, [['Let’s go!', () => {}]]); }
-      return () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); };
+      buddy.onload = () => { stale = true; };       return off;
     });
+    function off() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', fit); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); }
     screen.test = { visit, use, show, get me() { return me; }, get busy() { return busy; }, get near() { return near; }, get cam() { return cam; }, get size() { return size; }, get path() { return path; } };
     return el;
   }
-  /** The way in, on Home and on the Learn page. */
-  const tile = () => h('button', { class: 'tile main world-tile', onclick: () => App.go('world') }, h('span', { class: 'e' }, '🗺️'), h('b', {}, 'Adventure'), h('small', {}, `New, and still a test! Learn ${unit.n} by exploring ${th.n}`));
-  return { screen, tile, goal, things: THINGS, route, free, front, teach, fix, fight, boss };
+  return { screen, goal, things: THINGS, route, free, front, teach, fix, fight, boss };
 })();

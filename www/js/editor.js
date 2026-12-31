@@ -81,15 +81,15 @@ function createBench(opts) {
   const typing = () => /TEXTAREA|INPUT/.test(document.activeElement?.tagName);
   const key = down => e => { if (!job || typing() || e.ctrlKey || e.metaKey || !usesKeys(get())) return; const k = KEY_NAMES[e.key] || (e.key.length === 1 ? e.key.toLowerCase() : null); if (!k) return; e.preventDefault(); press(k, down, e.repeat); };
   const kd = key(true), ku = key(false); addEventListener('keydown', kd); addEventListener('keyup', ku);
-  function halt() { if (job) job.stop(); job = null; face(false); out.querySelector('form')?.remove(); }
+  function halt() { if (job) job.stop(); job = null; Sound.hush(); face(false); out.querySelector('form')?.remove(); }
   const add = el => { out.hidden = false; out.append(el); out.scrollTop = out.scrollHeight; };
   function start() {
-    halt(); const mine = ++run, src = get(); out.replaceChildren(); note.replaceChildren(); screen.reset(); drew = false; layout(); face(true); Sound.play('tap'); ed.mark(0);
+    halt(); const mine = ++run, src = get(); out.replaceChildren(); note.replaceChildren(); screen.reset(); drew = false; layout(); face(true); Sound.play('tap'); Sound.hush(); ed.mark(0); let quiet = false;
     if (usesKeys(src) || usesStage(src)) { ed.blur(); screen.el.focus({ preventScroll: true }); }
     if (!showOutput(box) && usesStage(src)) { if (screen.el.getBoundingClientRect().bottom > innerHeight) screen.el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); }
     let failed = null; const finish = () => { if (mine !== run) return; job = null; face(false); if (!out.childNodes.length && !drew && !failed) add(h('p', { class: 'hint' }, `It ran, but it didn’t ${blocks ? 'say' : 'output'} or draw anything.`)); };
     job = Runner.run(src, {
-      say: v => add(h('p', {}, raw(v))), draw: ops => { drew = true; screen.el.hidden = false; screen.draw(ops); }, beep: hz => Sound.beep(hz),
+      say: v => add(h('p', {}, raw(v))), draw: ops => { drew = true; screen.el.hidden = false; screen.draw(ops); }, beep: hz => { Sound.beep(hz); if (!Sound.on && !quiet) { quiet = true; add(h('p', { class: 'hint' }, 'It beeped, but sounds are off. You can turn them on in You.')); } },
       ask: (q, reply) => { const f = h('input', { class: 'field', 'aria-label': q || 'Your answer', autocomplete: 'off', placeholder: 'Type your answer' }); const form = h('form', { onsubmit(e) { e.preventDefault(); const v = f.value; form.replaceWith(h('p', { class: 'me-said' }, raw(v || '…'))); reply(v); } }, h('p', {}, raw(q)), h('div', { class: 'ask-row' }, f, h('button', { class: 'btn small' }, 'OK'))); add(form); f.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); },
       error: e => { failed = e; finish(); Sound.play('wrong'); if (!blocks) ed.mark(e.line); note.replaceChildren(h('div', { class: 'oops' }, h('div', { class: 'tell-top' }, h('b', {}, e.line && !blocks ? `Error on line ${e.line}` : 'Error'), Speak.button(`${e.line && !blocks ? `Error on line ${e.line}.` : 'Error.'}\n${e.msg}`)), h('p', {}, rich(e.msg)), !blocks && e.raw && !/^(NEED|TOO)_/.test(e.raw) && h('small', {}, `${lang === 'py' ? 'Python' : 'JavaScript'} says: ${e.raw}`))); note.scrollIntoView({ block: 'nearest' }); },
       end: finish,

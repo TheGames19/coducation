@@ -52,7 +52,7 @@ function drawPack() {
 }
 const CARD_XP = [0, 5, 10, 15, 25];
 function openPack() {
-  if (!packsLeft()) return toast('No packs right now. Find treasure chests on the Learn path!', '🎁');
+  if (!packsLeft()) return toast('No packs right now. Find treasure chests in your lessons!', '🎁');
   const stage = Stage.open('Card pack', { ask: false }); let n = 0, xp = 0;
   const pack = h('button', { class: 'pack-big', 'aria-label': 'Open the pack', onclick() {
     pack.disabled = true; pack.classList.add('rip'); Sound.play('pop');
@@ -89,7 +89,7 @@ function cardQuiz() {
 
 function wondersPage() {
   const n = wondersFound(), packs = packsLeft(), know = WONDERS.filter(w => owned(w) && remembered(w)).length;
-  return h('div', {}, h('h1', {}, 'Wonder Cards'), h('p', {}, 'True stories about computers and the people behind them. Find them in treasure chests on the Learn path, or solve the daily challenge.'),
+  return h('div', {}, h('h1', {}, 'Wonder Cards'), h('p', {}, 'True stories about computers and the people behind them. Find them in the treasure chests in your lessons, or solve the daily challenge.'),
     h('section', { class: 'card hello' }, packs ? packPic() : chestPic(false), h('div', {}, h('h2', {}, packs ? `${plural(packs, 'pack')} to open!` : 'No packs right now'), h('p', {}, packs ? `Each pack has ${PACK} cards. One is always rare or better.` : 'Each unit has two treasure chests. The daily challenge has a pack too.'), h('button', { class: 'btn', onclick: packs ? openPack : () => App.go('learn') }, packs ? 'Open a pack' : 'Find a chest'))),
     h('section', { class: 'card hello' }, h('span', { class: 'big-num' }, '🧠'), h('div', {}, h('h2', {}, 'Card quiz'), h('p', {}, n < 3 ? 'Collect 3 cards, then see if you remember the facts.' : `You remembered ${know} of your ${plural(n, 'card')} so far.`), n >= 3 && h('button', { class: 'btn small', onclick: cardQuiz }, 'Quiz my cards'))),
     h('h2', {}, `${n} of ${WONDERS.length} collected`), h('div', { class: 'bar' }, h('i', { style: `width:${n / WONDERS.length * 100}%` })),

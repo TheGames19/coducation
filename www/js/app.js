@@ -25,39 +25,59 @@ function confetti() {
 }
 const TAGLINE = 'Learn to code. Build programs.';
 const App = (() => {
-  const root = document.getElementById('app'); let offs = [], shown = '';
-  const TABS = [['home', '🏠', 'Home'], ['learn', '🚀', 'Learn'], ['build', '🛠️', 'Build'], ['games', '🎮', 'Games'], ['trophies', '🏆', 'Trophies'], ['me', null, 'You']];
+  const root = document.getElementById('app'); let offs = [], shown = '', map = null;
+  // The map is always there, and every page opens on top of it.
+  const TABS = [['world', '🗺️', 'Map'], ['home', '🏠', 'Home'], ['build', '🛠️', 'Build'], ['games', '🎮', 'Games'], ['trophies', '🏆', 'Trophies'], ['me', null, 'You']];
   const go = to => { if (Route.get() === to) render(); else Route.go(to); };
-  function topbar() { const l = Store.level(); return h('header', { class: 'topbar' }, h('button', { class: 'logo', onclick: () => go('home') }, byteFace('happy'), h('span', {}, 'Coducation', h('small', {}, TAGLINE))), h('div', { class: 'stats' }, Sync.admin && h('button', { class: 'pill admin-pill', 'aria-label': 'Admin', onclick: () => go('admin') }, '🔧', h('span', {}, ' Admin')), h('span', { class: 'pill', title: 'Days in a row' }, `🔥 ${Store.streak()}`), h('span', { class: 'pill lvl', title: `${l.xp} XP` }, `Level ${l.n}`, h('i', { style: `width:${(l.xp - l.from) / (l.to - l.from) * 100}%` })))); }
   function nav(tab) { return h('nav', { class: 'tabs', 'aria-label': 'Main' }, TABS.map(([id, e, n]) => h('button', { 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, h('span', { class: 'e' }, e || FACES[Store.me().face]), n))); }
+  /** The tabs that float over the map, with the name and your level beside them, or below them when there's less room. */
+  function bar(tab) {
+    const l = Store.level(); return h('header', { class: 'float' }, h('button', { class: 'logo', onclick: () => go('home') }, byteFace('happy'), h('span', {}, 'Coducation')), nav(tab),
+      h('div', { class: 'stats' }, Sync.admin && h('button', { class: 'pill admin-pill', 'aria-label': 'Admin', onclick: () => go('admin') }, '🔧', h('span', {}, ' Admin')), h('span', { class: 'pill', title: 'Days in a row' }, `🔥 ${Store.streak()}`), h('span', { class: 'pill lvl', title: `${l.xp} XP` }, `Level ${l.n}`, h('i', { style: `width:${(l.xp - l.from) / (l.to - l.from) * 100}%` }))));
+  }
+  /** Before there's a player there's no map, just one page. */
+  function alone(el, name) { dropMap(); root.replaceChildren(h('main', { class: 'page' }, el)); shown = name; }
+  function dropMap() { if (map) map.offs.forEach(f => f && f()); map = null; document.body.classList.remove('map-site', 'world-open'); }
+  function putMap() {
+    const who = Store.me().id; document.body.classList.add('map-site', 'world-open'); if (map && map.who === who && map.el.isConnected) return; if (map) map.offs.forEach(f => f && f());
+    const after = [], el = World.screen({ after: f => after.push(f) }); root.replaceChildren(el); map = { who, el, offs: [] }; map.offs = after.map(f => f());
+  }
+  /** Puts a page on top of the map, or takes it off when the page is the map itself. */
+  function lay(known, el, tab, y) {
+    const old = root.querySelector('.over'), had = old && old.contains(document.activeElement); World.screen.cover(!!el); root.querySelector('.float')?.remove();
+    if (!el) { old?.remove(); root.append(bar('world')); return; }
+    const body = h('div', { class: 'panel-in', tabindex: '-1' }, known === 'ide' ? el : h('div', { class: 'page' }, el)), close = () => go('world');
+    const over = h('div', { class: 'over' + (old ? '' : ' in') }, h('div', { class: 'scrim', onclick: close }), h('section', { class: 'panel', role: 'dialog', 'aria-label': (TABS.find(t => t[0] === tab) || ['', '', 'Page'])[2] }, body, h('button', { class: 'round panel-x', 'aria-label': 'Close and go to the map', onclick: close }, '✕')));
+    if (old) old.replaceWith(over); else root.append(over); root.append(bar(tab)); body.scrollTop = y; if (!old || had) body.focus({ preventScroll: true });
+  }
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !Stage.live && !document.querySelector('dialog[open]') && root.querySelector('.over') && !root.querySelector('.ide, .program')) go('world'); });
   function render() {
     if (Stage.live) return;
     Speak.stop(); offs.forEach(f => f && f()); offs = [];
-    const here = Route.get(), [name, ...args] = here.split('/'), known = Object.hasOwn(Screens, name) && name !== 'signin' ? name : 'home'; if (known !== name) Route.swap('home');
-    document.body.classList.remove('ide-open', 'world-open');
-    if (known === 'share') { const after = []; root.replaceChildren(h('main', { class: 'page' }, sharedPage({ after: f => after.push(f) }))); shown = 'share'; scrollTo(0, 0); offs = after.map(f => f()); return; } // anyone with the link can play, even without an account
-    if (!Sync.user) { root.replaceChildren(h('main', { class: 'page' }, Screens.signin())); shown = 'signin'; return; } // everyone needs an account
-    if (!Store.me() || known === 'welcome') { root.replaceChildren(h('main', { class: 'page' }, Screens.welcome())); shown = 'welcome'; return; }
-    if (!Store.placed.length && !openAll() && known !== 'level') { root.replaceChildren(h('main', { class: 'page' }, Screens.level())); shown = 'level'; return; } // the starting quiz comes first
+    const here = Route.get(), [name, ...args] = here.split('/'), known = Object.hasOwn(Screens, name) && name !== 'signin' ? name : 'world'; if (known !== name) Route.swap('world');
+    if (known === 'share') { const after = []; alone(sharedPage({ after: f => after.push(f) }), 'share'); scrollTo(0, 0); offs = after.map(f => f()); return; } // anyone with the link can play, even without an account
+    if (!Sync.user) return alone(Screens.signin(), 'signin'); // everyone needs an account
+    if (!Store.me() || known === 'welcome') return alone(Screens.welcome(), 'welcome');
+    if (!Store.placed.length && !openAll() && known !== 'level') return alone(Screens.level(), 'level'); // the starting quiz comes first
+    putMap();
     if (claimGift()) return;
+    if (known === 'world') { lay(known); shown = here; return; }
     const after = [], page = { after: f => after.push(f), fresh: shown !== here };
     const el = Screens[known](page, ...args);
     if (!el) return go('home');
-    const tab = ['unit', 'lesson'].includes(known) ? 'learn' : ['review', 'wonders', 'admin'].includes(known) ? 'home' : known === 'certificate' ? 'trophies' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown === here ? scrollY : 0;
-    if (known === 'world') { document.body.classList.add('world-open'); root.replaceChildren(el); } // so does the adventure
-    else if (known === 'ide') { document.body.classList.add('ide-open'); root.replaceChildren(el); } // the IDE fills the screen
-    else root.replaceChildren(topbar(), nav(tab), h('main', { class: 'page' }, el));
+    const tab = ['learn', 'unit', 'lesson', 'review', 'wonders', 'admin'].includes(known) ? 'home' : known === 'certificate' ? 'trophies' : known === 'program' ? 'build' : known === 'level' ? 'me' : known, y = shown !== here ? 0 : root.querySelector('.panel-in')?.scrollTop || 0;
+    lay(known, el, tab, y);
     shown = here;
-    scrollTo(0, y); offs = after.map(f => f());
+    offs = after.map(f => f());
   }
-  function chrome() { const t = root.querySelector('.topbar'), n = root.querySelector('.tabs'); if (t) t.replaceWith(topbar()); if (n) n.replaceWith(nav('me')); }
+  function chrome() { root.querySelector('.float')?.replaceWith(bar('me')); }
   Route.onChange(() => {
-    if (Route.get() === 'play') { if (!Stage.live) { Route.swap('home'); render(); } return; }
+    if (Route.get() === 'play') { if (!Stage.live) { Route.swap('world'); render(); } return; }
     Stage.hide(); render(); // also what the phone's Back button does
   });
   return { go, render, chrome };
 })();
-if (['', 'play'].includes(Route.get())) Route.swap('home');
+if (['', 'play'].includes(Route.get())) Route.swap('world');
 App.render();
 Sync.now().then(ok => { if (ok && !/^(program|play|ide|share|certificate|world)/.test(Route.get())) App.render(); }); // never redraw under someone's typing
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -28,7 +28,7 @@ Every unit also has two treasure chests. Each one holds a pack of 3 **Wonder Car
 
 There is a **daily challenge** in every course (the first one solved each day wins a pack), and a **certificate** to print for each finished course.
 
-**Adventure** (`/world`) is a test of a new way to learn: one map to walk around instead of a list of lessons. So far it has the first Blocks unit. It uses the same lessons and saved progress as the Learn page. You walk by tapping a place, with the arrow keys, or with a joystick on touch screens. Lessons end in a battle with questions, and so does the unit (the boss).
+**The map** (`/world`) is the whole site: it's always there, with floating tabs at the top. Every page, lesson, quiz and game opens on top of it: with an edge of map around it on a computer, and edge to edge on a phone. The map itself has the first Blocks unit so far, with the same lessons and saved progress as the lesson list, which opens from Home. You walk by tapping a place, with the arrow keys, or with a joystick on touch screens. Lessons end in a battle with questions, and so does the unit (the boss).
 
 Any project can be **shared with a link**. The whole project is inside the link, so nothing is uploaded and nobody needs an account to open it. The link keeps the project as it was when it was shared.
 
@@ -51,6 +51,7 @@ After Web Apps comes the **Coducation IDE** (`/ide`): files and folders on the l
   - `js/share.js`: share links. `js/certificate.js`: certificates.
   - `js/data/wonders.js`: the Wonder Cards. `js/wonders.js` has the chests, packs and card quiz.
   - `js/world.js`: the adventure's map, quests and what your code does there. `js/battle.js`: the glitch battles. `js/data/worlds.js`: Bit Valley’s look and story. Don't use a block color's name (talk, draw, loop...) as a CSS class: Blockly puts those on its blocks.
+  - `js/games.js`: the first four minigames. `js/arcade.js`: the four set in Bit Valley, and the picture on every game's card. A game that asks questions may only ask about learned lessons (`READY`).
   - `js/pagepics.js`: the picture questions in Output Rush for HTML + CSS.
   - `js/admin.js`: the admin's testing tools.
   - `js/load.js`: the list of scripts. Add a new file there and in `sw.js`.

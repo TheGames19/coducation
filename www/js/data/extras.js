@@ -1,5 +1,5 @@
 // Minigame levels and matching pairs. (Wonder Cards are in wonders.js.)
-// Robot Path: S start, G goal, # wall. face: way the robot looks. max: most tiles allowed. sol: one way to do it.
+// Pathfinder: S start, G goal, # wall. face: the way you look. max: most tiles allowed. sol: one way to do it.
 window.ROBOT_LEVELS = [
   { map: ['S..G'], face: 1, max: 3, sol: 'F F F' },
   { map: ['S..', '##.', '##G'], face: 1, max: 5, sol: 'F F R F F' },

@@ -86,8 +86,7 @@ const Screens = {
     const finished = mine && courseDone(c.id), more = COURSES.filter(x => !Store.place(x.id) && courseOpen(x.id));
     return h('div', { class: 'home' },
       h('section', { class: 'card hello' }, byteFace(xp >= GOAL ? 'wow' : 'happy'), h('div', {}, h('h1', {}, `Hey, ${me.name}`), h('p', {}, xp >= GOAL ? 'Today’s goal: done. Nice work.' : xp ? `${GOAL - xp} XP to go for today’s goal.` : 'What are you building today?'), bar(Math.min(1, xp / GOAL)), h('p', { class: 'hint' }, `Today: ${xp} of ${GOAL} XP`), h('button', { class: 'btn small ghost', onclick: howItWorks }, '❓ How it works'))),
-      (c.id === 'blocks' || Sync.admin) && World.tile(),
-      h('section', {}, h('h2', {}, 'Your courses'), h('div', { class: 'courses', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => { Store.course = x.id; Sound.play('pop'); App.render(); } }, h('span', { class: 'e' }, x.e), h('b', {}, x.n), !courseOpen(x.id) ? h('small', {}, '🔒 Locked') : Store.place(x.id) ? bar(lessonCount(x.id) / lessonTotal(x.id)) : h('small', {}, 'New'))))),
+      h('section', {}, h('h2', {}, 'Your courses'), h('div', { class: 'courses', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => { Store.course = x.id; Sound.play('pop'); App.render(); } }, h('span', { class: 'e' }, x.e), h('b', {}, x.n), !courseOpen(x.id) ? h('small', {}, '🔒 Locked') : Store.place(x.id) ? bar(lessonCount(x.id) / lessonTotal(x.id)) : h('small', {}, 'New')))), h('button', { class: 'btn small ghost all-lessons', onclick: () => App.go('learn') }, `🚀 All ${c.n} lessons`)),
       h('section', { class: 'quick' },
         mine ? next && h('button', { class: 'tile main', onclick: () => App.go(next.to) }, h('span', { class: 'e' }, UNITS[next.u].e), h('b', {}, lessonCount(c.id) ? 'Keep going' : 'Start learning'), h('small', {}, `${UNITS[next.u].n}: ${next.label}`)) : !open ? h('button', { class: 'tile main', onclick: () => App.go('learn') }, h('span', { class: 'e' }, '🔒'), h('b', {}, `${c.n} is locked`), h('small', {}, whyLocked(c.id))) : h('button', { class: 'tile main', onclick: () => App.go('level/' + c.id) }, h('span', { class: 'e' }, c.e), h('b', {}, `Start ${c.n}`), h('small', {}, c.d)),
         finished && h('button', { class: 'tile main', onclick: () => App.go('level') }, h('span', { class: 'e' }, '🎓'), h('b', {}, 'Course finished!'), h('small', {}, more.length ? `Next up: ${more.map(x => x.n).join(' or ')}` : 'You’ve started them all. Build something big!')),
@@ -135,7 +134,10 @@ const Screens = {
   },
 
   games() {
-    return h('div', {}, h('h1', {}, 'Minigames'), h('p', {}, 'Quick games that sharpen your coding.'), h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'game' + (gameOpen(id) ? '' : ' shut'), onclick: () => (gameOpen(id) ? startGame(id) : toast(gameWhy(id), '🔒')) }, h('span', { class: 'e' }, g.e), h('b', {}, g.name), h('small', {}, g.how), Store.best(id) > 0 && h('span', { class: 'pill' }, id === 'robot' ? `${Store.best(id)} of ${ROBOT_LEVELS.length} levels` : `Best: ${Store.best(id)}`)))));
+    const d = dailyPick(), top = GAMES[d.game], done = Store.count(d.key) > 0;
+    return h('div', {}, h('h1', {}, 'Minigames'),
+      h('button', { class: 'today', onclick: () => startGame(d.game, { daily: d.key }) }, gameCover(d.game, 230), h('span', { class: 'today-in' }, h('small', {}, 'Game of the day'), h('b', {}, top.name), h('span', {}, top.how), h('span', { class: 'btn' }, done ? 'Play again' : 'Play for +50 XP'))),
+      h('h2', {}, 'All games'), h('div', { class: 'games' }, Object.entries(GAMES).map(([id, g]) => h('button', { class: 'game' + (gameOpen(id) ? '' : ' shut'), onclick: () => (gameOpen(id) ? startGame(id) : toast(gameWhy(id), '🔒')) }, gameCover(id), h('b', {}, g.name), h('small', {}, g.how), Store.best(id) > 0 && h('span', { class: 'pill' }, id === 'robot' ? `${Store.best(id)} of ${ROBOT_LEVELS.length} levels` : `Best: ${Store.best(id)}`)))));
   },
 
   review() {
@@ -163,6 +165,7 @@ const Screens = {
     const snd = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(Sound.on), 'aria-label': 'Sounds', onclick() { Sound.on = !Sound.on; this.setAttribute('aria-checked', Sound.on); Sound.play('pop'); } });
     return h('div', { class: 'me' }, h('h1', {}, 'You'),
       h('section', { class: 'card' }, h('h2', {}, 'Your coder'), name, facePicker(me.face, f => { Store.edit(Store.me().name, f); App.chrome(); })),
+      Sync.admin && h('button', { class: 'btn ghost admin-link', onclick: () => App.go('admin') }, '🔧 Admin'),
       levelCard(),
       h('section', { class: 'card' }, h('h2', {}, 'Look and sound'), themeRow, h('div', { class: 'line' }, h('span', {}, 'Sounds'), snd)),
       readCard(),
@@ -212,7 +215,7 @@ function learnPage(page, c, goal) {
   };
   const units = unitsOf(c.id).map(unit);
   if (page.fresh) page.after(() => { const to = goal < 0 || (next && next.u === goal) ? here : spot; if (to && (goal >= 0 || to.getBoundingClientRect().bottom > innerHeight - 100)) to.scrollIntoView({ block: to === spot ? 'start' : 'center' }); });
-  return h('div', { class: 'learn-page' }, h('h1', {}, 'Learn'), c.id === 'blocks' && World.tile(),
+  return h('div', { class: 'learn-page' }, back('home', 'Home'), h('h1', {}, 'Lessons'),
     h('div', { class: 'courses small', role: 'group', 'aria-label': 'Courses' }, COURSES.map(x => h('button', { class: 'course', 'aria-pressed': String(x === c), onclick: () => pick(x) }, h('span', { class: 'e' }, courseOpen(x.id) ? x.e : '🔒'), h('b', {}, x.n)))),
     !open ? h('section', { class: 'card hello' }, h('span', { class: 'big-num' }, '🔒'), h('div', {}, h('h2', {}, `${c.n} is locked`), h('p', {}, `${c.d} Beat these final bosses to open it:`), h('ul', { class: 'needs' }, c.needs.map(n => { const f = UNITS[unitsOf(n).at(-1)], ok = finalBeaten(n); return h('li', { class: ok ? 'ok' : '' }, h('span', {}, `${ok ? '✓' : '👑'} ${courseById(n).n}: ${f.n}`), !ok && h('button', { class: 'btn small', onclick: () => App.go('unit/' + f.id) }, 'Go there')); })))) : mine ? h('div', { class: 'learn-info-row' }, h('span', { class: 'pill' }, `${lessonCount(c.id)} of ${lessonTotal(c.id)} lessons`), h('button', { class: 'link', onclick: () => App.go('level/' + c.id) }, 'Too easy or too hard?'))
       : h('section', { class: 'card hello' }, byteFace('happy'), h('div', {}, h('h2', {}, c.full), h('p', {}, c.d), h('button', { class: 'btn', onclick: () => App.go('level/' + c.id) }, `Start ${c.n}`))),

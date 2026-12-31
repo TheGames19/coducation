@@ -146,7 +146,7 @@ function startReview() {
 }
 function startGame(id, opts = {}) {
   const g = GAMES[id], st = Stage.open(g.name, { ask: false });
-  st.body.append(h('div', { class: 'center' }, h('span', { class: 'game-e' }, g.e), h('h1', {}, g.name), h('p', {}, g.how), h('p', {}, Speak.button(g.how)), h('button', { class: 'btn', onclick: play }, 'Start!')));
+  st.body.append(h('div', { class: 'center' }, gameCover(id, 150), h('h1', {}, g.name), h('p', {}, g.how), h('p', {}, Speak.button(g.how)), h('button', { class: 'btn', onclick: play }, 'Start!')));
   function play() {
     const s2 = Stage.open(g.name); let over = false; Sound.play('win');
     g.play({ body: s2.body, status: s2.status, cleanup: s2.cleanup, end({ score, f, text }) {
